@@ -65,14 +65,19 @@ class AgentForm {
       required this.avgAcs});
 }
 
+double _meanAcs(List<FormGame> games) =>
+    games.isEmpty ? 0 : games.fold<int>(0, (s, g) => s + g.acs) / games.length;
+
 class RecentForm {
   final List<FormGame> games;
 
   const RecentForm(this.games);
 
-  double? get avgAcs => games.isEmpty
-      ? null
-      : games.fold<int>(0, (s, g) => s + g.acs) / games.length;
+  /// 死鬥等非回合制模式沒有 ACS，不列入平均。
+  double? get avgAcs {
+    final r = games.where((g) => isRoundQueue(g.queueId)).toList();
+    return r.isEmpty ? null : _meanAcs(r);
+  }
 
   /// 有勝負的場次中贏的比例（平手不算）。
   double? get winRate {
@@ -102,7 +107,8 @@ class RecentForm {
           agentId: e.key,
           games: e.value.length,
           wins: e.value.where((g) => g.won == true).length,
-          avgAcs: e.value.fold<int>(0, (a, g) => a + g.acs) / e.value.length,
+          avgAcs:
+              _meanAcs(e.value.where((g) => isRoundQueue(g.queueId)).toList()),
         ),
     ]..sort((a, b) => a.games != b.games
         ? b.games.compareTo(a.games)

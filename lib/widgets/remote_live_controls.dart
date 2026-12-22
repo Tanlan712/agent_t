@@ -8,6 +8,7 @@ import '../models/match_models.dart';
 import '../providers/remote_actions.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
+import 'font_change_rekey.dart';
 
 /// 會被 Riot 懲罰或無法復原的動作：先跳確認框，按「確定」才送出。
 Future<bool> confirmRemote(
@@ -352,7 +353,8 @@ class _CustomSettings extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        FontChangeRekey(
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
           for (final e in customGameRules.entries)
             FilterChip(
               key: ValueKey('remote-rule-${e.key}'),
@@ -362,7 +364,7 @@ class _CustomSettings extends StatelessWidget {
                   ? null
                   : (on) => onChanged(withCustomRule(settings, e.key, on)),
             ),
-        ]),
+        ])),
       ],
     );
   }

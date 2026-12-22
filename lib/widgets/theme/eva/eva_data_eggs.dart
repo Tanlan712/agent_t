@@ -299,7 +299,8 @@ class Psychograph extends StatelessWidget {
         context
             .watch<MatchHistoryProvider>()
             .entries
-            .map((e) => e.detail?.summary.acs)
+            .map((e) => e.detail?.summary)
+            .map((s) => s != null && s.roundBased ? s.acs : null)
             .whereType<int>()
             .take(20)
             .toList()

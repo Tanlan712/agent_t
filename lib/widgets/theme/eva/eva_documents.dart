@@ -102,8 +102,10 @@ class EvaDocData {
     final summaries =
         entries.map((e) => e.detail?.summary).whereType<Object>().toList();
     final wins = entries.map((e) => e.detail?.summary.won).toList();
-    final acs =
-        entries.map((e) => e.detail?.summary.acs).whereType<int>().toList();
+    final acs = [
+      for (final e in entries)
+        if (e.detail?.summary case final s? when s.roundBased) s.acs
+    ];
     String two(int n) => n.toString().padLeft(2, '0');
     return EvaDocData(
       shopCount: shop.daily.length,

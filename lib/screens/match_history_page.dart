@@ -19,6 +19,7 @@ import '../widgets/line_chart.dart';
 import '../widgets/match_extras.dart';
 import '../widgets/today_summary_card.dart';
 import '../widgets/skin_tile.dart' show SkinIcon;
+import '../widgets/font_change_rekey.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
@@ -981,21 +982,23 @@ class _HistoryControls extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 480),
             child: SizedBox(
               width: double.infinity,
-              child: SegmentedButton<bool>(
-                key: const ValueKey('history-tab'),
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(
-                      value: false,
-                      icon: Icon(Icons.view_list_outlined, size: 18),
-                      label: Text('對戰')),
-                  ButtonSegment(
-                      value: true,
-                      icon: Icon(Icons.bar_chart, size: 18),
-                      label: Text('統計')),
-                ],
-                selected: {stats},
-                onSelectionChanged: (v) => onStats(v.first),
+              child: FontChangeRekey(
+                child: SegmentedButton<bool>(
+                  key: const ValueKey('history-tab'),
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(
+                        value: false,
+                        icon: Icon(Icons.view_list_outlined, size: 18),
+                        label: Text('對戰')),
+                    ButtonSegment(
+                        value: true,
+                        icon: Icon(Icons.bar_chart, size: 18),
+                        label: Text('統計')),
+                  ],
+                  selected: {stats},
+                  onSelectionChanged: (v) => onStats(v.first),
+                ),
               ),
             )));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -1183,7 +1186,7 @@ class _StatsView extends StatelessWidget {
                           '${r.games}',
                           pct(r.winRate),
                           if (kd) r.avgKd.toStringAsFixed(2),
-                          '${r.avgAcs.round()}',
+                          r.avgAcs == 0 ? '—' : '${r.avgAcs.round()}',
                         ])
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
