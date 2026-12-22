@@ -7,6 +7,7 @@ import '../shell/app_shell.dart';
 import 'details/map_detail_page.dart';
 import '../shell/responsive_grid.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
+import '../widgets/decode_size.dart';
 
 class MapsPage extends StatefulWidget {
   /// 測試時注入。
@@ -107,16 +108,16 @@ class _MapsPageState extends State<MapsPage> {
           fit: StackFit.expand,
           children: [
             if (splash != null)
-              Image.network(
-                splash,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: AppColors.surfaceHigh,
-                    child: const Icon(Icons.map, size: 64),
-                  );
-                },
-              )
+              DecodeSize(
+                  coverAspect: 1.8,
+                  builder: (cacheWidth) =>
+                      Image.network(splash, fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: AppColors.surfaceHigh,
+                          child: const Icon(Icons.map, size: 64),
+                        );
+                      }, cacheWidth: cacheWidth))
             else
               Container(
                 color: AppColors.surfaceHigh,

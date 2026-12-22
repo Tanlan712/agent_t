@@ -7,6 +7,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/hud/hud.dart';
 import '../../widgets/skin_tile.dart' show SkinIcon;
 import 'detail_scaffold.dart';
+import '../../theme/web_bold.dart';
 
 /// 地圖詳細頁：完整小地圖（可縮放、拖曳），可疊加地點名稱。
 class MapDetailPage extends StatefulWidget {
@@ -115,10 +116,10 @@ class _CalloutLabel extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
           child: Text(text,
-              style: TextStyle(
+              style: webSafeBold(TextStyle(
                   color: AppColors.text,
                   fontSize: 10,
-                  fontWeight: FontWeight.w600)),
+                  fontWeight: FontWeight.w600))),
         ),
       );
 }

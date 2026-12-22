@@ -343,14 +343,16 @@ void layoutTests() {
   });
 
   for (final width in [390.0, 768.0, 1280.0, 1440.0]) {
-    testWidgets('${width.toInt()} 寬：每日 4 款排成一橫排，卡片不會太大', (tester) async {
+    final rows = width < 600 ? 2 : 1;
+    testWidgets('${width.toInt()} 寬：每日 4 款全部看得到（$rows 列），卡片不會太大',
+        (tester) async {
       setWidth(tester, width);
       final h = await Harness.create(tester, shop: shop);
       await tester.pumpWidget(h.wrap(home: MyShopPage(now: () => now)));
       await tester.pumpAndSettle();
       final tops = cardTops(tester);
-      expect(tops.length, greaterThanOrEqualTo(2));
-      expect(tops.toSet().length, 1, reason: '同一橫排');
+      expect(tops.length, 4);
+      expect(tops.toSet().length, rows);
       for (final e in find.byType(SkinCard).evaluate()) {
         expect(tester.getSize(find.byWidget(e.widget)).width,
             lessThanOrEqualTo(260));

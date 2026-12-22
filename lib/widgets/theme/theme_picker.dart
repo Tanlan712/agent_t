@@ -9,6 +9,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/eva_names.dart';
 import '../../theme/theme_ids.dart';
 import '../hud/hud.dart';
+import '../../theme/web_bold.dart';
+import '../font_change_rekey.dart';
 
 /// 風格的顯示名稱。
 const themeStyleNames = {
@@ -100,8 +102,9 @@ class _ThemePickerState extends State<ThemePicker> {
           Row(children: [
             Icon(Icons.palette_outlined, color: p.primary, size: 20),
             const SizedBox(width: 8),
-            const Text('外觀',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('外觀',
+                style: webSafeBold(TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.bold, color: p.text))),
           ]),
           const SizedBox(height: 16),
           label('風格'),
@@ -134,7 +137,8 @@ class _ThemePickerState extends State<ThemePicker> {
           const SizedBox(height: 16),
           label('主色'),
           const SizedBox(height: 8),
-          Wrap(
+          FontChangeRekey(
+              child: Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
@@ -155,11 +159,12 @@ class _ThemePickerState extends State<ThemePicker> {
                     onSelected: (_) => settings.setTheme(accent: a.name),
                   ),
             ],
-          ),
+          )),
           const SizedBox(height: 16),
           label('明暗'),
           const SizedBox(height: 8),
-          SegmentedButton<BrightnessMode>(
+          FontChangeRekey(
+              child: SegmentedButton<BrightnessMode>(
             key: const ValueKey('theme-brightness'),
             showSelectedIcon: false,
             segments: const [
@@ -176,7 +181,7 @@ class _ThemePickerState extends State<ThemePicker> {
             selected: {choice.mode},
             onSelectionChanged: (v) =>
                 settings.setTheme(brightness: v.first.name),
-          ),
+          )),
           if (choice.style.isEva) ...[
             const SizedBox(height: 8),
             SwitchListTile(
@@ -278,10 +283,10 @@ class _StyleThumb extends StatelessWidget {
                               const SizedBox(height: 8),
                               Text('我的商店',
                                   maxLines: 1,
-                                  style: TextStyle(
+                                  style: webSafeBold(TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w800,
-                                      color: p.text)),
+                                      color: p.text))),
                               const SizedBox(height: 6),
                               Expanded(
                                 child: Row(children: [
@@ -306,11 +311,11 @@ class _StyleThumb extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(name,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: webSafeBold(TextStyle(
                         fontSize: 13,
                         color: selected ? current.text : current.muted,
                         fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w400)),
+                            selected ? FontWeight.w700 : FontWeight.w400))),
               ),
             ],
           ),

@@ -14,6 +14,7 @@ import '../theme/app_theme.dart';
 import '../widgets/hud/hud.dart';
 import '../widgets/pass_card.dart';
 import '../widgets/pass_pace_card.dart';
+import '../theme/web_bold.dart';
 
 /// KPI 窄欄用的倒數：超過一天只顯示天數，不足一天用 時:分（避免被截斷）。
 String kpiCountdown(Duration d) {
@@ -326,7 +327,8 @@ class PenaltyCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
                 child: Text('目前有 ${active.length} 項排隊懲罰',
-                    style: const TextStyle(fontWeight: FontWeight.w600))),
+                    style: webSafeBold(TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.text)))),
           ]),
           for (final p in active)
             Padding(

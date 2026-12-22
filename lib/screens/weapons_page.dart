@@ -9,6 +9,7 @@ import '../theme/web_bold.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
 import '../widgets/hud/hud.dart';
 import 'details/weapon_detail_page.dart';
+import '../widgets/decode_size.dart';
 
 class WeaponsPage extends StatefulWidget {
   /// 測試時注入。
@@ -119,12 +120,12 @@ class _WeaponsPageState extends State<WeaponsPage> {
               Expanded(
                 child: Center(
                   child: weapon.icon != null
-                      ? Image.network(
-                          weapon.icon!,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(Icons.track_changes, size: 40),
-                        )
+                      ? DecodeSize(
+                          builder: (cacheWidth) => Image.network(weapon.icon!,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(Icons.track_changes, size: 40),
+                              cacheWidth: cacheWidth))
                       : const Icon(Icons.track_changes, size: 40),
                 ),
               ),
@@ -142,10 +143,10 @@ class _WeaponsPageState extends State<WeaponsPage> {
                   ),
                   Text(
                     weapon.cost > 0 ? '\$${weapon.cost}' : '免費',
-                    style: TextStyle(
+                    style: webSafeBold(TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
-                    ),
+                    )),
                   ),
                 ],
               ),

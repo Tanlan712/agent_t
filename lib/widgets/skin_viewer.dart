@@ -4,6 +4,7 @@ import 'package:video_player/video_player.dart';
 import '../models/skin_options.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
+import '../theme/web_bold.dart';
 
 export '../models/skin_options.dart';
 
@@ -139,7 +140,8 @@ class _SkinVideoDialogState extends State<SkinVideoDialog> {
                 child: Text(widget.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                    style: webSafeBold(TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.text))),
               ),
               IconButton(
                 key: const ValueKey('skin-video-close'),

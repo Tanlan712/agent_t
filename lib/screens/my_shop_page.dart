@@ -33,6 +33,7 @@ import 'details/bundle_detail_page.dart'
         BundleDetailPage,
         ShopSkinDetailPage,
         sharedBundleCatalog;
+import '../theme/web_bold.dart';
 
 /// 商店造型卡片的寬高比。
 const _cardAspect = 0.78;
@@ -50,7 +51,7 @@ String bundleRemaining(Duration d) {
   return formatRemaining(d);
 }
 
-/// 每日 4 款排成一橫排；寬度不夠時改成可左右滑動，卡片寬度固定。
+/// 每日 4 款排成一橫排；寬度不夠時改成兩欄（2×2），全部看得到。
 class _DailyRow extends StatelessWidget {
   final List<Widget> cards;
 
@@ -80,15 +81,18 @@ class _DailyRow extends StatelessWidget {
             ],
           ]);
         }
-        return SizedBox(
-          height: _minCard / _cardAspect,
-          child: ListView.separated(
-            key: const ValueKey('shop-daily-row'),
-            scrollDirection: Axis.horizontal,
-            itemCount: n,
-            separatorBuilder: (_, __) => const SizedBox(width: gap),
-            itemBuilder: (_, i) => SizedBox(width: _minCard, child: cards[i]),
-          ),
+        final width = ((c.maxWidth - gap) / 2).floorToDouble();
+        final capped = width.clamp(0.0, _maxCard);
+        return Wrap(
+          key: const ValueKey('shop-daily-grid'),
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards)
+              SizedBox(
+                  width: capped,
+                  child: AspectRatio(aspectRatio: _cardAspect, child: card)),
+          ],
         );
       });
 }
@@ -112,8 +116,13 @@ class _ShopKpi extends StatelessWidget {
       KpiTile(label: '王國幣', value: '${w.kingdom}'),
     ];
     // 三種貨幣數字都短：同一列並排，手機上不用各佔一整列。
-    return KpiStrip(
-        key: const ValueKey('shop-kpi'), minTileWidth: 88, tiles: tiles);
+    // 放不下三張（平板的右欄）時改成一張一列，不排成 2＋1。
+    const min = 88.0;
+    return LayoutBuilder(
+        builder: (context, c) => KpiStrip(
+            key: const ValueKey('shop-kpi'),
+            minTileWidth: c.maxWidth < 3 * min + 16 ? c.maxWidth : min,
+            tiles: tiles));
   }
 }
 
@@ -236,7 +245,7 @@ class MyShopPage extends StatelessWidget {
                 ],
                 load: loader.load)));
 
-    Widget bundleTile(BundleEntry b) => Column(
+    Widget bundleTile(BundleEntry b, double aspectRatio) => Column(
           key: ValueKey('shop-bundle-${b.bundleUuid}'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -244,6 +253,7 @@ class MyShopPage extends StatelessWidget {
                 bundle: bundleInfo(b),
                 price: b.price,
                 banner: true,
+                aspectRatio: aspectRatio,
                 onTap: switch (bundleInfo(b)) {
                   final info? => () => openBundle(b, info),
                   null => null,
@@ -267,8 +277,9 @@ class MyShopPage extends StatelessWidget {
       children: [
         if (bundles.isNotEmpty)
           LayoutBuilder(builder: (context, c) {
-            // 寬螢幕一列兩個，窄螢幕一列一個。
-            final perRow = c.maxWidth >= 720 ? 2 : 1;
+            // 寬螢幕一列兩個，窄螢幕一列一個；只有一組時佔滿整列。
+            final wide = c.maxWidth >= 720;
+            final perRow = wide && bundles.length > 1 ? 2 : 1;
             final rows = <Widget>[];
             for (var i = 0; i < bundles.length; i += perRow) {
               final chunk = bundles.skip(i).take(perRow).toList();
@@ -281,7 +292,10 @@ class MyShopPage extends StatelessWidget {
                         if (j > 0) const SizedBox(width: gridSpacing),
                         Expanded(
                             child: j < chunk.length
-                                ? bundleTile(chunk[j])
+                                ? bundleTile(
+                                    chunk[j],
+                                    // 佔滿寬螢幕時圖壓扁一點，不把下面推太遠。
+                                    wide && perRow == 1 ? 4 / 1 : 16 / 6)
                                 : const SizedBox()),
                       ],
                     ]),
@@ -451,14 +465,16 @@ class _LoginHero extends StatelessWidget {
               children: [
                 Icon(Icons.login, color: AppColors.primary, size: 28),
                 const SizedBox(width: 16),
-                const Flexible(
+                Flexible(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text('登入 Riot 以自動同步',
-                          style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w600)),
+                          style: webSafeBold(TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.text))),
                     ],
                   ),
                 ),
@@ -494,8 +510,8 @@ class _WishlistHits extends StatelessWidget {
               Text('今天沒有願望清單造型', style: TextStyle(color: AppColors.muted))
             else ...[
               Text('今天有 ${names.length} 個願望清單造型上架',
-                  style: TextStyle(
-                      color: wishlistGold, fontWeight: FontWeight.w600)),
+                  style: webSafeBold(TextStyle(
+                      color: wishlistGold, fontWeight: FontWeight.w600))),
               const SizedBox(height: 8),
               for (final n in names)
                 Padding(
@@ -544,10 +560,13 @@ class _Section extends StatelessWidget {
           Row(
             children: [
               Text(title,
-                  style: Theme.of(context)
+                  style: webSafeBold(Theme.of(context)
                       .textTheme
-                      .titleLarge
-                      ?.copyWith(fontSize: 18, fontWeight: FontWeight.w600)),
+                      .titleLarge!
+                      .copyWith(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.text))),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -636,7 +655,9 @@ class _RiotBarState extends State<_RiotBar> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('已登入：${session.displayName}（${session.shard}）',
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                          style: webSafeBold(TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.text))),
                     ],
                   ),
                 ),

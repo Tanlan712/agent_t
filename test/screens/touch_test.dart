@@ -71,6 +71,8 @@ void main() {
 
   testWidgets('360 寬：對戰詳情不 overflow，計分板改成精簡列表，牌位點一下顯示名稱', (tester) async {
     setWidth(tester, 360);
+    // 清單是延遲建立的：畫面給高一點，敵方那幾列才會建出來。
+    tester.view.physicalSize = const Size(360, 1600);
     final h = await loggedIn(tester);
     await tester.runAsync(h.matchHistory.loadFirstPage);
     await tester.pumpWidget(h.wrap(home: const MatchDetailPage(matchId: 'm1')));
@@ -82,10 +84,10 @@ void main() {
     expect(find.byKey(const ValueKey('player-row-me')), findsOneWidget);
     expect(find.text('20 / 12 / 4'), findsOneWidget);
     expect(
-        tester
-            .widget<Text>(find.byKey(const ValueKey('compact-stats-puuid-1')))
-            .data,
-        contains('ACS'));
+        find.descendant(
+            of: find.byKey(const ValueKey('compact-stats-puuid-1')),
+            matching: find.textContaining('ACS')),
+        findsOneWidget);
     final rank = find.byKey(const ValueKey('rank-r1'));
     expect(tester.widget<Tooltip>(rank).triggerMode, TooltipTriggerMode.tap);
     await leave(tester, h);

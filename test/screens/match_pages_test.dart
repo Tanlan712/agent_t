@@ -144,6 +144,8 @@ void main() {
 
     testWidgets('窄螢幕時兩隊上下排列', (tester) async {
       setWidth(tester, 400);
+      // 清單是延遲建立的：畫面給高一點，第二隊才會建出來。
+      tester.view.physicalSize = const Size(400, 1600);
       final h = await withDetail(tester);
       await tester
           .pumpWidget(h.wrap(home: const MatchDetailPage(matchId: 'm1')));

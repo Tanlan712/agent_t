@@ -4,6 +4,7 @@ import '../theme/app_palette.dart';
 import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import 'nav_items.dart';
+import '../theme/web_bold.dart';
 
 /// 分組側欄：展開時 248 寬（圖示＋名稱＋分組標題），收合時 72 寬（只有圖示＋提示）。
 /// 項目過多或視窗太矮時可捲動；[footer]（Riot 狀態）固定在底部。
@@ -151,11 +152,11 @@ class _NavTile extends StatelessWidget {
                 Expanded(
                   child: Text(item.label,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: webSafeBold(TextStyle(
                           fontSize: 14,
                           color: color,
                           fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w400)),
+                              selected ? FontWeight.w600 : FontWeight.w400))),
                 ),
               ] else
                 const SizedBox(width: 11),
@@ -198,11 +199,11 @@ class _NavTile extends StatelessWidget {
                 Expanded(
                   child: Text(item.label,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: webSafeBold(TextStyle(
                           fontSize: 14,
                           color: fg,
                           fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w500)),
+                              selected ? FontWeight.w600 : FontWeight.w500))),
                 ),
               ],
             ],
@@ -263,11 +264,11 @@ extension on _NavTile {
                   Expanded(
                     child: Text(item.label,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: webSafeBold(TextStyle(
                             fontSize: 13.5,
                             color: selected ? p.text : p.muted,
                             fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w500)),
+                                selected ? FontWeight.w600 : FontWeight.w500))),
                   ),
                 ],
               ],

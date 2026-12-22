@@ -44,7 +44,7 @@ void main() {
     expect(find.textContaining('請勿公開或分享他人資訊'), findsOneWidget);
   });
 
-  testWidgets('Bento：1440 寬玩家卡片多欄排列，頁首顯示人數', (tester) async {
+  testWidgets('Bento：1440 寬玩家卡片多欄排列，頁首不顯示人數副標', (tester) async {
     setWidth(tester, 1440);
     final h = await seeded(tester);
     await open(tester, h);
@@ -55,7 +55,7 @@ void main() {
     expect(tops.length, greaterThan(1));
     expect(tops.toSet().length, lessThan(tops.length));
     expect(find.byType(PanelCard), findsWidgets);
-    expect(find.textContaining('位玩家'), findsOneWidget);
+    expect(find.textContaining('位玩家'), findsNothing);
   });
 
   testWidgets('玩家卡片高度固定 88，不隨寬度變形', (tester) async {

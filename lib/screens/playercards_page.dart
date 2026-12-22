@@ -5,6 +5,7 @@ import '../theme/web_bold.dart';
 import '../shell/app_shell.dart';
 import '../shell/responsive_grid.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
+import '../widgets/decode_size.dart';
 
 class PlayerCardsPage extends StatefulWidget {
   /// 測試時注入。
@@ -50,6 +51,8 @@ class _PlayerCardsPageState extends State<PlayerCardsPage> {
 
   @override
   Widget build(BuildContext context) {
+    // 一次 build 只過濾一次。
+    final filtered = _filtered;
     return AppShell(
       currentRoute: '/playercards',
       title: '玩家卡片',
@@ -95,7 +98,7 @@ class _PlayerCardsPageState extends State<PlayerCardsPage> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Text('${_filtered.length} / ${_playerCards.length} 張',
+                        Text('${filtered.length} / ${_playerCards.length} 張',
                             style: TextStyle(color: AppColors.muted)),
                       ]),
                     ),
@@ -104,9 +107,9 @@ class _PlayerCardsPageState extends State<PlayerCardsPage> {
                       child: ResponsiveGridView.builder(
                         minTileWidth: 88,
                         childAspectRatio: 0.45,
-                        itemCount: _filtered.length,
+                        itemCount: filtered.length,
                         itemBuilder: (context, index) =>
-                            _buildPlayerCardWidget(_filtered[index]),
+                            _buildPlayerCardWidget(filtered[index]),
                       ),
                     ),
                   ],
@@ -114,15 +117,14 @@ class _PlayerCardsPageState extends State<PlayerCardsPage> {
     );
   }
 
-  List<Map<String, dynamic>> get _filtered => _query.isEmpty
-      ? _playerCards
-      : [
-          for (final c in _playerCards)
-            if ((c['displayName'] as String? ?? '')
-                .toLowerCase()
-                .contains(_query.toLowerCase()))
-              c
-        ];
+  List<Map<String, dynamic>> get _filtered {
+    if (_query.isEmpty) return _playerCards;
+    final q = _query.toLowerCase();
+    return [
+      for (final c in _playerCards)
+        if ((c['displayName'] as String? ?? '').toLowerCase().contains(q)) c
+    ];
+  }
 
   Widget _buildPlayerCardWidget(Map<String, dynamic> card) {
     final displayName = card['displayName'] as String;
@@ -140,16 +142,16 @@ class _PlayerCardsPageState extends State<PlayerCardsPage> {
         fit: StackFit.expand,
         children: [
           if (imageUrl != null)
-            Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  color: AppColors.surfaceHigh,
-                  child: const Icon(Icons.badge, size: 64),
-                );
-              },
-            )
+            DecodeSize(
+                coverAspect: 0.45,
+                builder: (cacheWidth) =>
+                    Image.network(imageUrl, fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: AppColors.surfaceHigh,
+                        child: const Icon(Icons.badge, size: 64),
+                      );
+                    }, cacheWidth: cacheWidth))
           else
             Container(
               color: AppColors.surfaceHigh,

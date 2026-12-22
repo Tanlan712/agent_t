@@ -5,6 +5,7 @@ import '../logic/progress_logic.dart';
 import '../storage/pass_xp_storage.dart';
 import '../theme/app_theme.dart';
 import 'hud/hud.dart';
+import '../theme/web_bold.dart';
 
 /// 通行證節奏：距賽季結束幾天、每天／每週要拿多少 XP 才能升滿，以及每日經驗紀錄。
 /// 每日紀錄靠每天打開這頁時存下的累積經驗（只存在本機）。
@@ -91,7 +92,9 @@ class _PassPaceCardState extends State<PassPaceCard> {
           Text('已累積 ${n(pace.earnedXp)} / ${n(pace.targetXp)} XP',
               style: AppText.tabular(muted)),
           const SizedBox(height: 16),
-          const Text('每日經驗紀錄', style: TextStyle(fontWeight: FontWeight.w600)),
+          Text('每日經驗紀錄',
+              style: webSafeBold(TextStyle(
+                  fontWeight: FontWeight.w600, color: AppColors.text))),
           const SizedBox(height: 6),
           if (gains.isEmpty)
             Text('明天起顯示', style: muted)

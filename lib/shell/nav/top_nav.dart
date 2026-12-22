@@ -7,6 +7,7 @@ import '../nav_items.dart';
 import '../../widgets/theme/theme_reveal.dart';
 import 'fullscreen_menu.dart';
 import 'hub_nav.dart';
+import '../../theme/web_bold.dart';
 
 /// 頂部導覽列（A 編輯海報、B 數位霓虹、C 優雅留白、E 夢幻漸層）。
 /// [compact]（600–1023 寬）時只顯示圖示＋提示。
@@ -225,10 +226,10 @@ class _TopLink extends StatelessWidget {
     Widget body = compact
         ? Icon(item.icon, size: 20, color: selected ? p.primary : p.muted)
         : Text(item.label,
-            style: TextStyle(
+            style: webSafeBold(TextStyle(
                 fontSize: 14,
                 color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400));
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400)));
     body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -323,11 +324,11 @@ class PillTopNav extends StatelessWidget {
                 otherSelected
                     ? others.firstWhere((n) => n.route == selected).label
                     : '更多',
-                style: TextStyle(
+                style: webSafeBold(TextStyle(
                     fontSize: 13,
                     color: otherSelected ? p.onButton : p.muted,
                     fontWeight:
-                        otherSelected ? FontWeight.w600 : FontWeight.w500)),
+                        otherSelected ? FontWeight.w600 : FontWeight.w500))),
           Icon(Icons.expand_more,
               size: 16, color: otherSelected ? p.onButton : p.muted),
         ]),
@@ -453,10 +454,10 @@ class _PillLink extends StatelessWidget {
         child: compact
             ? Icon(item.icon, size: 18, color: fg)
             : Text(item.label,
-                style: TextStyle(
+                style: webSafeBold(TextStyle(
                     fontSize: 13,
                     color: selected ? p.onButton : p.text,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500))),
       ),
     );
     if (compact) tile = Tooltip(message: item.label, child: tile);
@@ -605,11 +606,11 @@ class _GlassPill extends StatelessWidget {
             if (label != null) ...[
               const SizedBox(width: 6),
               Text(label!,
-                  style: TextStyle(
+                  style: webSafeBold(TextStyle(
                       fontSize: 13,
                       color: fg,
                       fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500)),
+                          selected ? FontWeight.w700 : FontWeight.w500))),
             ],
             if (trailingIcon != null) Icon(trailingIcon, size: 16, color: fg),
           ]),

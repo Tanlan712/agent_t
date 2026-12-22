@@ -29,9 +29,11 @@ class CatalogApi {
         _now = now;
 
   Future<SkinCatalog> fetchCatalog() async {
-    final tiers = await _getData('/v1/contenttiers');
-    final weapons = await _getData('/v1/weapons');
-    final bundles = await _getData('/v1/bundles');
+    final [tiers, weapons, bundles] = await Future.wait([
+      _getData('/v1/contenttiers'),
+      _getData('/v1/weapons'),
+      _getData('/v1/bundles'),
+    ]);
 
     final tierByUuid = <String, Tier>{
       for (final t in tiers.cast<Map<String, dynamic>>())

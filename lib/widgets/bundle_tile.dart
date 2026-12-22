@@ -3,14 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/bundle_info.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart';
+import '../theme/web_bold.dart';
 
 class BundleTile extends StatelessWidget {
   final BundleInfo? bundle;
   final int? price;
   final VoidCallback? onTap;
 
-  /// 橫幅模式：16:6 大圖，名稱與價格疊在圖片下緣。
+  /// 橫幅模式：大圖（[aspectRatio]，預設 16:6），名稱與價格疊在圖片下緣。
   final bool banner;
+  final double aspectRatio;
 
   const BundleTile({
     super.key,
@@ -18,6 +20,7 @@ class BundleTile extends StatelessWidget {
     this.price,
     this.onTap,
     this.banner = false,
+    this.aspectRatio = 16 / 6,
   });
 
   @override
@@ -32,7 +35,8 @@ class BundleTile extends StatelessWidget {
           trailing: price == null
               ? null
               : Text('$price',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
+                  style: webSafeBold(TextStyle(
+                      fontWeight: FontWeight.bold, color: AppColors.text))),
         ),
       );
     }
@@ -41,11 +45,12 @@ class BundleTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: AspectRatio(
-          aspectRatio: 16 / 6,
+          aspectRatio: aspectRatio,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              SkinIcon(url: bundle?.iconUrl, fit: BoxFit.cover),
+              SkinIcon(
+                  url: bundle?.iconUrl, fit: BoxFit.cover, coverAspect: 2.5),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -70,10 +75,12 @@ class BundleTile extends StatelessWidget {
                     ),
                     if (price != null)
                       Text('$price VP',
-                          style: Theme.of(context)
+                          style: webSafeBold(Theme.of(context)
                               .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold)),
+                              .titleLarge!
+                              .copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.text))),
                   ],
                 ),
               ),

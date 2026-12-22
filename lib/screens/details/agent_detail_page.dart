@@ -71,8 +71,10 @@ class AgentDetailPage extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(ab.name,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w600)),
+                            style: webSafeBold(TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.text))),
                       ),
                     ]),
                     const SizedBox(height: 6),

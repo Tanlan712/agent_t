@@ -10,6 +10,7 @@ import '../shell/responsive_grid.dart';
 import '../theme/app_theme.dart';
 import 'hud/hud.dart';
 import 'skin_tile.dart' show SkinIcon;
+import '../theme/web_bold.dart';
 
 /// 配件的類別名稱。
 String accessoryKind(String itemTypeId) => switch (itemTypeId) {
@@ -73,10 +74,13 @@ class _AccessoryStoreSectionState extends State<AccessoryStoreSection> {
         children: [
           Row(children: [
             Text('配件商店',
-                style: Theme.of(context)
+                style: webSafeBold(Theme.of(context)
                     .textTheme
-                    .titleLarge
-                    ?.copyWith(fontSize: 18, fontWeight: FontWeight.w600)),
+                    .titleLarge!
+                    .copyWith(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.text))),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -124,7 +128,8 @@ class _AccessoryStoreSectionState extends State<AccessoryStoreSection> {
                 Text(item?.name ?? '讀取名稱中…',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                    style: webSafeBold(TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.text))),
                 const SizedBox(height: 2),
                 Text('${accessoryKind(e.itemTypeId)} · ${e.price} 王國幣',
                     maxLines: 1,

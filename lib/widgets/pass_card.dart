@@ -5,6 +5,7 @@ import '../models/progress_reference.dart';
 import '../theme/app_theme.dart';
 import 'hud/hud.dart';
 import 'skin_tile.dart' show SkinIcon;
+import '../theme/web_bold.dart';
 
 /// 通行證或特務合約：目前階級、下一階進度，以及依章節列出的每階獎勵。
 class PassCard extends StatelessWidget {
@@ -29,8 +30,8 @@ class PassCard extends StatelessWidget {
           ),
           if (next == null)
             Text('已完成全部階級',
-                style: TextStyle(
-                    color: AppColors.win, fontWeight: FontWeight.w600))
+                style: webSafeBold(TextStyle(
+                    color: AppColors.win, fontWeight: FontWeight.w600)))
           else ...[
             ClipRRect(
               borderRadius: AppRadius.box(4),
@@ -109,7 +110,8 @@ class _ChapterSectionState extends State<_ChapterSection> {
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                 child: Row(children: [
                   Text(ch.isEpilogue ? '尾聲' : '第 ${ch.number} 章',
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                      style: webSafeBold(TextStyle(
+                          fontWeight: FontWeight.w600, color: AppColors.text))),
                   const SizedBox(width: 8),
                   StatusChip(label: label, color: color),
                   const Spacer(),

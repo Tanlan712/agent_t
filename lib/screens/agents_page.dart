@@ -7,6 +7,7 @@ import '../shell/app_shell.dart';
 import 'details/agent_detail_page.dart';
 import '../shell/responsive_grid.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
+import '../widgets/decode_size.dart';
 
 class AgentsPage extends StatefulWidget {
   /// 測試時注入。
@@ -113,16 +114,16 @@ class _AgentsPageState extends State<AgentsPage> {
                 fit: StackFit.expand,
                 children: [
                   if (background != null)
-                    Image.network(
-                      background,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: AppColors.surfaceHigh,
-                          child: const Icon(Icons.person, size: 64),
-                        );
-                      },
-                    )
+                    DecodeSize(
+                        coverAspect: 1,
+                        builder: (cacheWidth) =>
+                            Image.network(background, fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: AppColors.surfaceHigh,
+                                child: const Icon(Icons.person, size: 64),
+                              );
+                            }, cacheWidth: cacheWidth))
                   else
                     Container(
                       color: AppColors.surfaceHigh,
@@ -130,14 +131,12 @@ class _AgentsPageState extends State<AgentsPage> {
                     ),
                   if (displayIcon != null)
                     Center(
-                      child: Image.network(
-                        displayIcon,
-                        width: 80,
-                        height: 80,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const SizedBox.shrink();
-                        },
-                      ),
+                      child: DecodeSize(
+                          builder: (cacheWidth) =>
+                              Image.network(displayIcon, width: 80, height: 80,
+                                  errorBuilder: (context, error, stackTrace) {
+                                return const SizedBox.shrink();
+                              }, cacheWidth: cacheWidth)),
                     ),
                 ],
               ),

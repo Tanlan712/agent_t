@@ -5,6 +5,7 @@ import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
 import 'tier_badge.dart';
+import '../theme/web_bold.dart';
 
 /// 直式造型卡片（網格用）：大圖在上，名稱、武器、稀有度、價格在下。
 /// [skin] 為 null 時顯示「未知造型」。
@@ -93,14 +94,14 @@ class SkinCard extends StatelessWidget {
                         if (skin != null) TierBadge(tier: skin.tier),
                         if (owned)
                           Text('已擁有',
-                              style: TextStyle(
+                              style: webSafeBold(TextStyle(
                                   color: AppColors.owned,
-                                  fontWeight: FontWeight.bold)),
+                                  fontWeight: FontWeight.bold))),
                         if (highlighted)
                           Text('★ 願望清單',
-                              style: TextStyle(
+                              style: webSafeBold(TextStyle(
                                   color: AppColors.wishlistGold,
-                                  fontWeight: FontWeight.bold)),
+                                  fontWeight: FontWeight.bold))),
                       ],
                     ),
                     if (price != null) ...[

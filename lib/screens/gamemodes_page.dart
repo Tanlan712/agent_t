@@ -5,6 +5,8 @@ import '../shell/responsive_grid.dart';
 import '../theme/app_theme.dart';
 import '../theme/web_bold.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
+import '../widgets/hud/hud.dart';
+import '../widgets/decode_size.dart';
 
 class GamemodesPage extends StatefulWidget {
   /// 測試時注入。
@@ -76,17 +78,20 @@ class _GamemodesPageState extends State<GamemodesPage> {
                     ],
                   ),
                 )
-              : ResponsiveGridView.builder(
-                  minTileWidth: 260,
-                  childAspectRatio: 1.8,
-                  // 固定高度：手機一欄時不會因為等比例拉高而留下大片空白。
-                  mainAxisExtent: 130,
-                  itemCount: _gamemodes.length,
-                  itemBuilder: (context, index) {
-                    final gamemode = _gamemodes[index];
-                    return _buildGamemodeCard(gamemode);
-                  },
-                ),
+              : _gamemodes.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.sports_esports, title: '沒有遊戲模式資料')
+                  : ResponsiveGridView.builder(
+                      minTileWidth: 260,
+                      childAspectRatio: 1.8,
+                      // 固定高度：手機一欄時不會因為等比例拉高而留下大片空白。
+                      mainAxisExtent: 130,
+                      itemCount: _gamemodes.length,
+                      itemBuilder: (context, index) {
+                        final gamemode = _gamemodes[index];
+                        return _buildGamemodeCard(gamemode);
+                      },
+                    ),
     );
   }
 
@@ -108,14 +113,14 @@ class _GamemodesPageState extends State<GamemodesPage> {
               height: 48,
               child: displayIcon != null
                   // 官方圖示是白色：用文字顏色重新上色，淺色主題也看得到。
-                  ? Image.network(
-                      displayIcon,
-                      key: ValueKey('mode-icon-${gamemode['uuid']}'),
-                      color: AppColors.text,
-                      colorBlendMode: BlendMode.srcIn,
-                      errorBuilder: (context, error, stackTrace) =>
-                          const Icon(Icons.sports_esports, size: 40),
-                    )
+                  ? DecodeSize(
+                      builder: (cacheWidth) => Image.network(displayIcon,
+                          key: ValueKey('mode-icon-${gamemode['uuid']}'),
+                          color: AppColors.text,
+                          colorBlendMode: BlendMode.srcIn,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(Icons.sports_esports, size: 40),
+                          cacheWidth: cacheWidth))
                   : const Icon(Icons.sports_esports, size: 40),
             ),
             const SizedBox(width: 12),

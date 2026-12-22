@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/app_icon_service.dart';
 import '../theme/app_palette.dart';
 import 'hud/hud.dart';
+import '../theme/web_bold.dart';
 
 /// 設定頁「App 圖示」：選擇手機桌面上的圖示（只在 Android／iOS App 顯示）。
 class AppIconPicker extends StatefulWidget {
@@ -52,8 +53,9 @@ class _AppIconPickerState extends State<AppIconPicker> {
           Row(children: [
             Icon(Icons.apps, color: p.primary, size: 20),
             const SizedBox(width: 8),
-            const Text('App 圖示',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('App 圖示',
+                style: webSafeBold(TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.bold, color: p.text))),
           ]),
           const SizedBox(height: 12),
           Wrap(

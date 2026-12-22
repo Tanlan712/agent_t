@@ -6,6 +6,7 @@ import '../../theme/app_fonts.dart';
 import '../../theme/app_palette.dart';
 import '../nav_hubs.dart';
 import '../nav_items.dart';
+import '../../widgets/font_change_rekey.dart';
 
 /// 分頁與次分頁共用的一格：選中時字色加深、邊緣一條 3px 主色線。
 class _HubTab extends StatelessWidget {
@@ -279,15 +280,21 @@ class HubSubTabs extends StatelessWidget {
             type: MaterialType.transparency,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final n in items)
-                  _HubTab(
-                    key: ValueKey('nav-${n.route}'),
-                    label: n.label,
-                    selected: n.route == selected,
-                    onTap: () => onSelect(n),
-                  ),
-              ]),
+              // 字型到達後分頁寬度會變，重建一次再捲到選中的分頁。
+              child: FontChangeRekey(
+                child: Row(children: [
+                  for (final n in items)
+                    _ScrollIntoView(
+                      active: n.route == selected,
+                      child: _HubTab(
+                        key: ValueKey('nav-${n.route}'),
+                        label: n.label,
+                        selected: n.route == selected,
+                        onTap: () => onSelect(n),
+                      ),
+                    ),
+                ]),
+              ),
             ),
           ),
         ),
@@ -295,4 +302,42 @@ class HubSubTabs extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// [active] 時把自己捲進最近的水平捲動區（只捲那一層，不動整頁）。
+class _ScrollIntoView extends StatefulWidget {
+  final bool active;
+  final Widget child;
+
+  const _ScrollIntoView({required this.active, required this.child});
+
+  @override
+  State<_ScrollIntoView> createState() => _ScrollIntoViewState();
+}
+
+class _ScrollIntoViewState extends State<_ScrollIntoView> {
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_ScrollIntoView old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) _reveal();
+  }
+
+  void _reveal() {
+    if (!widget.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject();
+      if (box == null) return;
+      Scrollable.maybeOf(context)?.position.ensureVisible(box, alignment: 0.5);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
