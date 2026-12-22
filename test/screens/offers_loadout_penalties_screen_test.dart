@@ -83,7 +83,12 @@ void main() {
         await tester.pumpWidget(h.wrap(home: WishlistPage(now: () => now)));
         await tester.pumpAndSettle();
         expect(find.text('2475'), findsWidgets);
-        expect(find.text('2 款・未擁有共 2475 VP'), findsOneWidget);
+        expect(find.text('2 款'), findsOneWidget);
+        expect(
+            find.descendant(
+                of: find.byKey(const ValueKey('wishlist-need')),
+                matching: find.textContaining('2,475 VP')),
+            findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }

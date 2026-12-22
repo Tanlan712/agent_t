@@ -67,7 +67,7 @@ void main() {
     expect(find.text('內容'), findsOneWidget);
   });
 
-  testWidgets('400 寬：「更多」列出其餘頁面，點角色換頁', (tester) async {
+  testWidgets('400 寬：「更多」列出其餘頁面，點特務換頁', (tester) async {
     setWidth(tester, 400);
     final h = await Harness.create(tester);
     await tester.pumpWidget(h.wrap(useAppRoutes: true));
@@ -75,9 +75,9 @@ void main() {
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
     expect(find.text('設定'), findsOneWidget);
-    await tester.tap(find.text('角色'));
+    await tester.tap(find.text('特務'));
     await tester.pumpAndSettle();
-    expect(headerTitle(tester), '角色');
+    expect(headerTitle(tester), '特務');
   });
 
   testWidgets('400 寬：手機版也有網頁版的頁首（標題、英文標與動作）', (tester) async {
@@ -107,12 +107,12 @@ void main() {
     final h = await Harness.create(tester);
     await tester.pumpWidget(h.wrap(useAppRoutes: true));
     await tester.pumpAndSettle();
-    // 先到對戰紀錄，再從「更多」到角色：上一層是對戰紀錄。
+    // 先到對戰紀錄，再從「更多」到特務：上一層是對戰紀錄。
     await tester.tap(find.text('對戰紀錄'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('角色'));
+    await tester.tap(find.text('特務'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('shell-home')));
     await tester.pumpAndSettle();
@@ -129,9 +129,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('角色'));
+    await tester.tap(find.text('特務'));
     await tester.pumpAndSettle();
-    expect(headerTitle(tester), '角色');
+    expect(headerTitle(tester), '特務');
     // handlePopRoute 回傳 true 表示 App 自己處理了返回，沒有關閉。
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
@@ -248,7 +248,7 @@ void main() {
         choice: terminal, home: shell(), onGenerateRoute: onGenerateAppRoute));
     await tester.tap(find.byKey(const ValueKey('nav-/agents')));
     await tester.pumpAndSettle();
-    expect(find.text('角色'), findsWidgets);
+    expect(find.text('特務'), findsWidgets);
     expect(find.text('內容'), findsNothing);
   });
 

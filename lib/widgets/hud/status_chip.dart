@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_palette.dart';
 import '../../theme/app_style.dart';
 import '../../theme/theme_ids.dart';
+import '../../theme/web_bold.dart';
 
 /// 狀態標籤：邊框與文字同色、15% 底色、不換行。
 class StatusChip extends StatelessWidget {
@@ -60,8 +61,8 @@ class StatusChip extends StatelessWidget {
             child: Text(label,
                 softWrap: false,
                 overflow: TextOverflow.fade,
-                style: TextStyle(
-                    color: fg, fontSize: 12, fontWeight: FontWeight.w600)),
+                style: webSafeBold(TextStyle(
+                    color: fg, fontSize: 12, fontWeight: FontWeight.w600))),
           ),
         ],
       ),

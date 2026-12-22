@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../logic/bundle_labels.dart';
 import '../shell/app_shell.dart';
 import 'details/bundle_detail_page.dart';
 import '../shell/responsive_grid.dart';
 import '../theme/app_theme.dart';
+import '../theme/web_bold.dart';
+import '../widgets/hud/hud.dart';
 import '../widgets/skin_viewer.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
 
@@ -29,6 +32,8 @@ class _BundlesPageState extends State<BundlesPage> {
   List<Map<String, dynamic>> _bundles = [];
   bool _isLoading = true;
   String? _error;
+  String _query = '';
+  Map<String, String> _labels = const {};
 
   @override
   void initState() {
@@ -43,6 +48,7 @@ class _BundlesPageState extends State<BundlesPage> {
       if (!mounted) return;
       setState(() {
         _bundles = bundles;
+        _labels = bundleLabels(bundles);
         _isLoading = false;
       });
     } catch (e) {
@@ -83,15 +89,38 @@ class _BundlesPageState extends State<BundlesPage> {
                     ],
                   ),
                 )
+              : _buildList(),
+    );
+  }
+
+  Widget _buildList() {
+    String norm(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    final q = norm(_query);
+    final shown = [
+      for (final b in _bundles)
+        if (q.isEmpty || norm(_labels[b['uuid']]!).contains(q)) b,
+    ];
+    return Column(
+      children: [
+        TextField(
+          key: const ValueKey('bundle-search'),
+          decoration: const InputDecoration(
+              hintText: '搜尋組合包', prefixIcon: Icon(Icons.search)),
+          onChanged: (v) => setState(() => _query = v),
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: shown.isEmpty
+              ? const EmptyState(icon: Icons.search_off, title: '找不到這個組合包')
               : ResponsiveGridView.builder(
                   minTileWidth: 340,
                   childAspectRatio: 1.7,
-                  itemCount: _bundles.length,
-                  itemBuilder: (context, index) {
-                    final bundle = _bundles[index];
-                    return _buildBundleCard(bundle);
-                  },
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) =>
+                      _buildBundleCard(shown[index]),
                 ),
+        ),
+      ],
     );
   }
 
@@ -140,11 +169,13 @@ class _BundlesPageState extends State<BundlesPage> {
               right: 12,
               bottom: 10,
               child: Text(
-                displayName,
+                _labels[bundle['uuid']] ?? displayName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: webSafeBold(TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.text)),
               ),
             ),
           ],

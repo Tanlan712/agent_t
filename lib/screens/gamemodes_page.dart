@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../shell/app_shell.dart';
 import '../shell/responsive_grid.dart';
 import '../theme/app_theme.dart';
+import '../theme/web_bold.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
 
 class GamemodesPage extends StatefulWidget {
@@ -126,7 +127,8 @@ class _GamemodesPageState extends State<GamemodesPage> {
                     displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: webSafeBold(TextStyle(
+                        fontWeight: FontWeight.bold, color: AppColors.text)),
                   ),
                   if (description != null) ...[
                     const SizedBox(height: 4),

@@ -37,13 +37,13 @@ void main() {
     expect(
         customModeName(
             '/Game/GameModes/QuickBomb/QuickBombGameMode.QuickBombGameMode_C'),
-        '超速衝點');
+        '輻能搶攻');
     expect(
         customModeName(
             '/Game/GameModes/Deathmatch/DeathmatchGameMode.DeathmatchGameMode_C'),
         '死鬥');
-    expect(customModeName('/Game/GameModes/Mystery/Mystery.Mystery_C'),
-        'Mystery');
+    expect(
+        customModeName('/Game/GameModes/Mystery/Mystery.Mystery_C'), 'Mystery');
   });
 
   test('伺服器名稱', () {
@@ -81,8 +81,7 @@ void main() {
 
   test('隊伍代碼：空字串視為沒有', () {
     expect(mapParty(partyJson(), myPuuid).inviteCode, isNull);
-    expect(
-        mapParty(partyJson()..['InviteCode'] = 'AB12', myPuuid).inviteCode,
+    expect(mapParty(partyJson()..['InviteCode'] = 'AB12', myPuuid).inviteCode,
         'AB12');
   });
 }

@@ -133,6 +133,27 @@ void main() {
             .dy));
   });
 
+  testWidgets('顯示收藏總價值；「全部造型」可排序、篩選與搜尋', (tester) async {
+    setWidth(tester, 375);
+    final h = await withSkins(tester);
+    await tester.pumpWidget(h.wrap(home: const CollectionPage()));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('collection-value')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const ValueKey('all-skins')));
+    await tester.pumpAndSettle();
+    expect(find.text('全部造型・2 款'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('skin-sort')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('依價值').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('skin-search')), '沒有這個');
+    await tester.pumpAndSettle();
+    expect(find.text('全部造型・0 款'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('造型還在讀取時，槍枝卡片顯示讀取中，不是「擁有 0 款」', (tester) async {
     setWidth(tester, 1440);
     final h = await Harness.create(tester,
