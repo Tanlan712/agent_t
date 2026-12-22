@@ -247,7 +247,7 @@ class _MissionCard extends StatelessWidget {
                       ]),
                       const SizedBox(height: 6),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: AppRadius.box(4),
                         child: LinearProgressIndicator(
                           value:
                               (m.complete ? m.target : m.progress) / m.target,

@@ -366,7 +366,7 @@ class _Pings extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
               border: Border.all(color: color(p.ping).withOpacity(0.6)),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadius.box(12),
             ),
             child: Text('${serverName(p.podId)} ${p.ping} ms',
                 style: AppText.tabular(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/skin_info.dart';
+import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
 import 'tier_badge.dart';
@@ -31,11 +32,14 @@ class SkinCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = this.skin;
     final textTheme = Theme.of(context).textTheme;
+    // K：方角、純色底（不用漸層）。
+    final square = context.appStyle.card == CardVariant.square;
     // 圓角卡片，底部稀有度色條。
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
+        borderRadius:
+            BorderRadius.all(Radius.circular(square ? 0 : AppRadius.card)),
         side: highlighted
             ? BorderSide(color: AppColors.wishlistGold, width: 3)
             : BorderSide(color: AppColors.outline),
@@ -46,7 +50,7 @@ class SkinCard extends StatelessWidget {
           border: Border(
               bottom: BorderSide(
                   color: skin?.tier.color ?? AppColors.outline, width: 3)),
-          gradient: skin == null
+          gradient: skin == null || square
               ? null
               : LinearGradient(
                   begin: Alignment.topCenter,
@@ -101,23 +105,28 @@ class SkinCard extends StatelessWidget {
                     ),
                     if (price != null) ...[
                       const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          if (originalPrice != null) ...[
-                            Text('$originalPrice',
-                                style: textTheme.bodySmall?.copyWith(
-                                    color: AppColors.muted,
-                                    decoration: TextDecoration.lineThrough)),
-                            const SizedBox(width: 6),
+                      // 窄卡片（手機一列兩張）放不下原價＋特價時縮小，不溢出。
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          children: [
+                            if (originalPrice != null) ...[
+                              Text('$originalPrice',
+                                  style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.muted,
+                                      decoration: TextDecoration.lineThrough)),
+                              const SizedBox(width: 6),
+                            ],
+                            Text('$price',
+                                style: textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(width: 4),
+                            Text('VP',
+                                style: textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.muted)),
                           ],
-                          Text('$price',
-                              style: textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold)),
-                          const SizedBox(width: 4),
-                          Text('VP',
-                              style: textTheme.bodySmall
-                                  ?.copyWith(color: AppColors.muted)),
-                        ],
+                        ),
                       ),
                     ],
                   ],

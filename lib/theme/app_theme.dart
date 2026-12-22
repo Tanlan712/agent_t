@@ -43,6 +43,13 @@ const _radius = BorderRadius.all(Radius.circular(4));
 /// 圓角（Bento 改版）。
 abstract final class AppRadius {
   static const double card = 12;
+
+  /// 目前風格是方角（K Avaritia）；由 [buildAppTheme] 設定。
+  static bool square = false;
+
+  /// 小元件（標籤、進度條、縮圖）的圓角；方角風格一律是 0。
+  static BorderRadius box(double radius) =>
+      BorderRadius.circular(square ? 0 : radius);
 }
 
 /// 鍵盤焦點：2px info 外框（MASTER.md 第 6 節）；其餘狀態用 [normal]。
@@ -61,8 +68,16 @@ abstract final class AppText {
 
   /// KPI 大數字。
   static TextStyle kpi(BuildContext context) =>
-      tabular(Theme.of(context).textTheme.headlineSmall?.copyWith(
-          fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text));
+      context.appStyle.id == ThemeStyleId.avaritia
+          ? AppFonts.numerals(TextStyle(
+              fontSize: 30,
+              height: 1.1,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text))
+          : tabular(Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text));
 
   static TextStyle get label =>
       TextStyle(color: AppColors.muted, fontSize: 12, letterSpacing: 0.4);
@@ -96,7 +111,10 @@ ThemeData buildAppTheme({
 }) {
   final palette = AppPalette.resolve(choice);
   final style = AppStyle.of(choice.style);
-  if (setCurrent) AppPalette.current = palette;
+  if (setCurrent) {
+    AppPalette.current = palette;
+    AppRadius.square = style.card == CardVariant.square;
+  }
   AppFonts.enabled = useGoogleFonts;
   if (choice.style == ThemeStyleId.material) {
     return _materialTheme(choice, palette, style);
@@ -221,8 +239,17 @@ ThemeData buildAppTheme({
   if (choice.style == ThemeStyleId.console) {
     return _consoleTheme(base, palette);
   }
+  if (choice.style == ThemeStyleId.avaritia) {
+    return _avaritiaTheme(base, palette);
+  }
   return glass ? _glassTheme(base, palette, style) : base;
 }
+
+/// FilterChip 不看 secondaryLabelStyle，選取時的字色要放在 labelStyle 裡。
+TextStyle _chipLabel(Color text, Color selected) => TextStyle(
+    fontSize: 12,
+    color: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? selected : text));
 
 /// I 極簡儀表板：墨色膠囊按鈕、膠囊籌碼、細邊白卡；
 /// 手機底部導覽透明（外層畫白色浮動膠囊），選中項目是墨色膠囊。
@@ -234,6 +261,7 @@ ThemeData _dashboardTheme(ThemeData base, AppPalette palette) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: palette.surface,
       selectedColor: palette.buttonFill,
+      labelStyle: _chipLabel(palette.text, palette.onButton),
       secondaryLabelStyle: TextStyle(color: palette.onButton, fontSize: 12),
       checkmarkColor: palette.onButton,
       shape: const StadiumBorder(),
@@ -311,6 +339,85 @@ ThemeData _dashboardTheme(ThemeData base, AppPalette palette) {
   );
 }
 
+/// K Avaritia：所有元件方角、細邊框，沒有陰影。
+ThemeData _avaritiaTheme(ThemeData base, AppPalette palette) {
+  const square = RoundedRectangleBorder();
+  final outline = BorderSide(color: palette.outline);
+  final framed = RoundedRectangleBorder(side: outline);
+  final field =
+      OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: outline);
+  WidgetStateProperty<T> sel<T>(T on, T off) => WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? on : off);
+  return base.copyWith(
+    chipTheme: base.chipTheme.copyWith(
+      backgroundColor: palette.surface,
+      selectedColor: palette.buttonFill,
+      labelStyle: _chipLabel(palette.text, palette.onButton),
+      secondaryLabelStyle: TextStyle(color: palette.onButton, fontSize: 12),
+      checkmarkColor: palette.onButton,
+      shape: square,
+    ),
+    tooltipTheme: base.tooltipTheme.copyWith(
+      decoration: BoxDecoration(
+          color: palette.surfaceHigh, border: Border.fromBorderSide(outline)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: palette.buttonFill,
+        foregroundColor: palette.onButton,
+        minimumSize: const Size(44, 44),
+        shape: square,
+      ).copyWith(side: _focusSide(palette.info)),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: palette.text,
+        shape: square,
+      ).copyWith(side: _focusSide(palette.info, outline)),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style:
+          TextButton.styleFrom(foregroundColor: palette.primary, shape: square)
+              .copyWith(side: _focusSide(palette.info)),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        shape: const WidgetStatePropertyAll(square),
+        backgroundColor: sel(palette.buttonFill, palette.surface),
+        foregroundColor: sel(palette.onButton, palette.text),
+        iconColor: sel(palette.onButton, palette.text),
+        side: WidgetStatePropertyAll(outline),
+      ),
+    ),
+    inputDecorationTheme: base.inputDecorationTheme.copyWith(
+      fillColor: palette.surface,
+      border: field,
+      enabledBorder: field,
+    ),
+    dialogTheme: DialogTheme(
+      backgroundColor: palette.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: framed,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: palette.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: framed,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: palette.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: square,
+    ),
+    drawerTheme:
+        DrawerThemeData(backgroundColor: palette.surface, shape: square),
+    snackBarTheme: base.snackBarTheme.copyWith(elevation: 0, shape: square),
+  );
+}
+
 /// J 控制台：主色實心膠囊按鈕、白底細邊膠囊次要按鈕、主色開關、20px 對話框；
 /// 手機頂列與底部導覽用工作台的白色（內容區整片白，桌面版外圍才是暖灰畫布）。
 ThemeData _consoleTheme(ThemeData base, AppPalette palette) {
@@ -323,6 +430,7 @@ ThemeData _consoleTheme(ThemeData base, AppPalette palette) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: palette.surface,
       selectedColor: palette.text,
+      labelStyle: _chipLabel(palette.text, palette.surface),
       secondaryLabelStyle: TextStyle(color: palette.surface, fontSize: 12),
       checkmarkColor: palette.surface,
       shape: pill,

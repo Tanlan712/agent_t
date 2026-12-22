@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_palette.dart';
 import '../../theme/app_style.dart';
+import '../../theme/app_theme.dart';
 import '../../theme/theme_ids.dart';
 import '../../theme/web_bold.dart';
 
@@ -33,7 +34,7 @@ class StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: eva ? color : color.withOpacity(0.15),
         border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(switch (context.appStyle.id) {
+        borderRadius: AppRadius.box(switch (context.appStyle.id) {
           ThemeStyleId.editorial ||
           ThemeStyleId.airy ||
           ThemeStyleId.terminal =>

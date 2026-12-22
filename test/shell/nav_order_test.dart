@@ -118,6 +118,9 @@ void main() {
     final h = await Harness.create(tester);
     await tester.pumpWidget(h.wrap(home: const SettingsPage()));
     await tester.pumpAndSettle();
+    // 設定頁很長，選單順序在畫面下方，捲到才會建立。
+    await tester.scrollUntilVisible(find.byType(NavOrderEditor), 300,
+        scrollable: find.byType(Scrollable).last);
     expect(find.byType(NavOrderEditor), findsOneWidget);
   });
 

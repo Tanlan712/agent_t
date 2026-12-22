@@ -13,6 +13,12 @@ abstract final class AppFonts {
       : (s ?? const TextStyle())
           .copyWith(fontFamily: 'sans-serif', fontWeight: FontWeight.w800);
 
+  /// 壓縮等寬數字（Barlow Condensed）：K 的倒數、價格、KPI。
+  static TextStyle numerals([TextStyle? s]) => (enabled
+          ? GoogleFonts.barlowCondensed(textStyle: s)
+          : s ?? const TextStyle())
+      .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
   /// 等寬（JetBrains Mono）：D、F 的代碼行與倒數。
   static TextStyle mono([TextStyle? s]) => enabled
       ? GoogleFonts.jetBrainsMono(textStyle: s)

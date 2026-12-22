@@ -6,6 +6,7 @@ import '../../widgets/hud/hud_card.dart' show glassDecoration;
 import '../nav_items.dart';
 import '../../widgets/theme/theme_reveal.dart';
 import 'fullscreen_menu.dart';
+import 'hub_nav.dart';
 
 /// 頂部導覽列（A 編輯海報、B 數位霓虹、C 優雅留白、E 夢幻漸層）。
 /// [compact]（600–1023 寬）時只顯示圖示＋提示。
@@ -32,6 +33,15 @@ class TopNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (layout == NavLayout.hubTabs) {
+      return HubTopNav(
+        currentRoute: currentRoute,
+        onSelect: onSelect,
+        brand: brand,
+        items: items,
+        trailing: trailing,
+      );
+    }
     if (layout == NavLayout.glassPills) {
       return GlassTopNav(
         currentRoute: currentRoute,

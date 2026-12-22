@@ -105,7 +105,7 @@ class _AccessoryStoreSectionState extends State<AccessoryStoreSection> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.surfaceHigh,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: AppRadius.box(8),
         ),
         child: Row(children: [
           SizedBox(

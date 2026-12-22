@@ -201,6 +201,17 @@ class PageHeader extends StatelessWidget {
                 titleBlock(),
               ],
             ));
+      case HeaderVariant.avaritia:
+        // K：標題下方一條 3px 主色粗線。
+        return DecoratedBox(
+          key: const ValueKey('header-rule'),
+          decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: p.primary, width: 3))),
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: row(const [], titleBlock()),
+          ),
+        );
       case HeaderVariant.material:
       case HeaderVariant.glass:
       case HeaderVariant.dashboard:

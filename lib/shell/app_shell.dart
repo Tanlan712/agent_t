@@ -10,9 +10,11 @@ import '../screens/riot_web_login_page.dart';
 import '../services/riot_auth.dart';
 import '../theme/app_theme.dart';
 import 'layout.dart';
+import 'nav_hubs.dart';
 import 'nav_items.dart';
 import 'nav/bottom_nav.dart';
 import 'nav/eva_nav.dart';
+import 'nav/hub_nav.dart';
 import 'nav/top_nav.dart';
 import 'side_nav.dart';
 import '../theme/app_fonts.dart';
@@ -100,26 +102,38 @@ class AppShell extends StatelessWidget {
 
       final bottom = mode == NavMode.bottom;
       final console = style.nav == NavLayout.consoleRail;
+      void go(NavItem item) => _go(context, item);
+      // 使用者自訂的選單順序，所有風格的導覽共用。
+      final ordered = orderedNavItems(context
+          .select<SettingsProvider, List<String>>((s) => s.settings.navOrder));
+      // K：主分頁裡有多個頁面時，頁首是次分頁；商店首頁由頁面自己畫大倒數。
+      final hubs = style.nav == NavLayout.hubTabs;
+      final hub = hubs ? hubOf(currentRoute) : null;
+      final tabs = hub == null ? const <NavItem>[] : hubItems(hub, ordered);
       final header = _Content(
         padding: horizontalPadding(width),
         maxWidth: maxWidth,
         child: Padding(
           padding:
               EdgeInsets.only(top: bottom ? 12 : 24, bottom: bottom ? 12 : 16),
-          child: PageHeader(
-              title: title,
-              subtitle: subtitle,
-              actions: actions,
-              route: currentRoute),
+          child: tabs.length > 1
+              ? HubSubTabs(
+                  currentRoute: currentRoute,
+                  onSelect: go,
+                  items: tabs,
+                  actions: actions)
+              : hubs && canonicalRoute(currentRoute) == '/'
+                  ? const SizedBox.shrink()
+                  : PageHeader(
+                      title: title,
+                      subtitle: subtitle,
+                      actions: actions,
+                      route: currentRoute),
         ),
       );
       final extended = mode == NavMode.extended;
       final top = !bottom && _topLayouts.contains(style.nav);
       final side = !bottom && !top;
-      void go(NavItem item) => _go(context, item);
-      // 使用者自訂的選單順序，所有風格的導覽共用。
-      final ordered = orderedNavItems(context
-          .select<SettingsProvider, List<String>>((s) => s.settings.navOrder));
       // 所有模式共用同一個樹結構（Scaffold > Row > Expanded > Column > Expanded > NestedScrollView），
       // 只增減導覽欄與標題列；Flex 會從尾端對到同一個 Expanded，
       // 跨斷點與切換風格時內容子樹（捲動位置、頁面狀態）得以保留。
@@ -129,21 +143,26 @@ class AppShell extends StatelessWidget {
         appBar: bottom
             ? AppBar(
                 automaticallyImplyLeading: false,
-                leading: canonicalRoute(currentRoute) == '/'
+                leading: canonicalRoute(currentRoute) == '/' || hub != null
                     ? null
                     : IconButton(
                         key: const ValueKey('shell-home'),
                         tooltip: '回到首頁',
                         icon: const Icon(Icons.arrow_back),
                         onPressed: () => _goHome(context)),
-                title: Text(appName,
-                    style: TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold)),
+                title: hubs
+                    ? const FittedBox(
+                        fit: BoxFit.scaleDown, child: HubBrand(brand: appName))
+                    : Text(appName,
+                        style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold)),
                 actions: [
                     if (style.id == ThemeStyleId.dashboard)
                       const ThemeRevealToggle(),
+                    if (hubs)
+                      HubActions(currentRoute: currentRoute, onSelect: go),
                     const _RiotStatus(compact: true, appBar: true),
                   ])
             : null,
@@ -159,22 +178,25 @@ class AppShell extends StatelessWidget {
                           go(item);
                         })))
             : null,
-        bottomNavigationBar: bottom
-            ? ThemedBottomNav(
-                bar: NavigationBar(
-                  selectedIndex: _bottomIndex,
-                  onDestinationSelected: (i) => _onBottomTap(context, i),
-                  destinations: [
-                    for (final r in bottomNavRoutes)
-                      for (final n in navItems.where((n) => n.route == r))
-                        NavigationDestination(
-                            icon: Icon(n.icon), label: n.label),
-                    const NavigationDestination(
-                        icon: Icon(Icons.more_horiz), label: '更多'),
-                  ],
-                ),
-              )
-            : null,
+        bottomNavigationBar: bottom && hubs
+            ? HubBottomNav(
+                currentRoute: currentRoute, onSelect: go, items: ordered)
+            : bottom
+                ? ThemedBottomNav(
+                    bar: NavigationBar(
+                      selectedIndex: _bottomIndex,
+                      onDestinationSelected: (i) => _onBottomTap(context, i),
+                      destinations: [
+                        for (final r in bottomNavRoutes)
+                          for (final n in navItems.where((n) => n.route == r))
+                            NavigationDestination(
+                                icon: Icon(n.icon), label: n.label),
+                        const NavigationDestination(
+                            icon: Icon(Icons.more_horiz), label: '更多'),
+                      ],
+                    ),
+                  )
+                : null,
         body: StyleBackground(
           style: style.id,
           child: Row(
@@ -291,6 +313,7 @@ const _topLayouts = {
   NavLayout.topHamburger,
   NavLayout.topPills,
   NavLayout.glassPills,
+  NavLayout.hubTabs,
 };
 
 /// 置中並限制最大寬度的內容區。
