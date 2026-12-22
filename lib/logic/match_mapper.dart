@@ -6,7 +6,9 @@ const _queueNames = {
   'swiftplay': '超速衝點',
   'spikerush': '輻能搶攻',
   'deathmatch': '死鬥',
-  'ggteam': '軍備升級',
+  'ggteam': '超激進戰',
+  'onefa': '複製亂戰',
+  'snowball': '打雪仗',
   'hurm': '團隊死鬥',
   'premier': 'Premier',
 };

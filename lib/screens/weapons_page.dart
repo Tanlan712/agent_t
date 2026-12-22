@@ -5,6 +5,7 @@ import '../models/game_data.dart';
 import '../shell/app_shell.dart';
 import '../shell/responsive_grid.dart';
 import '../theme/app_theme.dart';
+import '../theme/web_bold.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
 import '../widgets/hud/hud.dart';
 import 'details/weapon_detail_page.dart';
@@ -83,11 +84,7 @@ class _WeaponsPageState extends State<WeaponsPage> {
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [
                     for (final section in weaponSections(_weapons)) ...[
-                      SectionHeader(
-                        title: section.label,
-                        trailing: Text('${section.weapons.length} 把',
-                            style: TextStyle(color: AppColors.muted)),
-                      ),
+                      SectionHeader(title: section.label),
                       // 手機直式也排 2 欄，卡片不會大到一頁只放一張。
                       ResponsiveGrid(
                         minTileWidth: 150,
@@ -139,7 +136,8 @@ class _WeaponsPageState extends State<WeaponsPage> {
                       weapon.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: webSafeBold(TextStyle(
+                          fontWeight: FontWeight.bold, color: AppColors.text)),
                     ),
                   ),
                   Text(

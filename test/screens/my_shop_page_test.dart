@@ -5,8 +5,7 @@ import 'package:agent_t/models/current_shop.dart';
 import 'package:agent_t/models/skin_info.dart';
 import 'package:agent_t/models/tier.dart';
 import 'package:agent_t/screens/my_shop_page.dart';
-import 'package:agent_t/shell/nav_items.dart'
-    show wishlistEnabled;
+import 'package:agent_t/shell/nav_items.dart' show wishlistEnabled;
 import 'package:agent_t/widgets/skin_card.dart';
 import 'package:agent_t/widgets/skin_tile.dart';
 
@@ -77,7 +76,8 @@ void main() {
   });
 
   testWidgets('沒有配件商店資料時不顯示', (tester) async {
-    final h = await Harness.create(tester, shop: dailyShop(['o', 'p', 'i', 'r']));
+    final h =
+        await Harness.create(tester, shop: dailyShop(['o', 'p', 'i', 'r']));
     await tester.pumpWidget(h.wrap(home: MyShopPage(now: () => now)));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('shop-accessories')), findsNothing);
@@ -102,13 +102,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('空商店三區都顯示尚未輸入', (tester) async {
+  testWidgets('空商店三區只顯示空狀態標題', (tester) async {
     final h = await Harness.create(tester);
     await tester.pumpWidget(h.wrap(home: MyShopPage(now: () => now)));
     await tester.pumpAndSettle();
-    // 夜市沒有資料時顯示「尚未開放」，其他兩區仍是「尚未輸入」。
-    expect(find.text('尚未輸入'), findsNWidgets(2));
-    expect(find.text('尚未開放'), findsNWidgets(2));
+    // 夜市的空狀態是「尚未開放」，其他兩區是「還沒有資料」。
+    expect(find.text('尚未輸入'), findsNothing);
+    expect(find.text('尚未開放'), findsOneWidget);
+    expect(find.text('還沒有資料'), findsNWidgets(2));
     expect(find.text('每日商店'), findsOneWidget);
     expect(find.text('夜市'), findsOneWidget);
     // 夜市只能由登入同步取得：沒有新增／編輯按鈕，說明也不提手動輸入。

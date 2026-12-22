@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../logic/collection_value.dart';
 import '../logic/wishlist_match.dart';
 import '../models/skin_info.dart';
 import '../providers/catalog_provider.dart';
@@ -41,21 +42,18 @@ class WishlistPage extends StatelessWidget {
       ...wishlist.items.where((e) => onSale.contains(e.skinUuid)),
       ...wishlist.items.where((e) => !onSale.contains(e.skinUuid)),
     ];
-    // 只加總有實際定價的造型；尚未擁有的才算進去。
-    final total = items
-        .where((e) => !riot.isOwned(e.skinUuid))
-        .map((e) => priceOf(e.skinUuid))
-        .whereType<int>()
-        .fold(0, (a, b) => a + b);
+    // 尚未擁有的造型合計；沒看過實際定價的依稀有度推估。
+    final need = summarizeSkins([
+      for (final e in items)
+        if (!riot.isOwned(e.skinUuid))
+          if (catalog.skinById(e.skinUuid) case final skin?) skin,
+    ], (s) => prices?.priceOf(s));
+    final wallet = riot.wallet?.vp;
 
     return AppShell(
       currentRoute: '/wishlist',
       title: '願望清單',
-      subtitle: items.isEmpty
-          ? null
-          : total > 0
-              ? '${items.length} 款・未擁有共 $total VP'
-              : '${items.length} 款',
+      subtitle: items.isEmpty ? null : '${items.length} 款',
       actions: [
         IconButton(
           icon: const Icon(Icons.add),
@@ -71,44 +69,102 @@ class WishlistPage extends StatelessWidget {
                 actionLabel: '加入造型',
                 onAction: () => _add(context),
               )
-            : ResponsiveGridView.builder(
-                minTileWidth: 200,
-                childAspectRatio: 0.72,
-                itemCount: items.length,
-                itemBuilder: (context, i) {
-                  final item = items[i];
-                  final isOnSale = onSale.contains(item.skinUuid);
-                  return Dismissible(
-                    key: ValueKey(item.skinUuid),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 24),
-                      color: Theme.of(context).colorScheme.errorContainer,
-                      child: const Icon(Icons.delete),
-                    ),
-                    onDismissed: (_) => wishlist.remove(item.skinUuid),
-                    child: SkinCard(
-                      skin: catalog.skinById(item.skinUuid),
-                      price: priceOf(item.skinUuid),
-                      highlighted: isOnSale,
-                      owned: riot.isOwned(item.skinUuid),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (isOnSale)
-                            StatusChip(label: '現在上架中', color: AppColors.warn),
-                          IconButton(
-                            tooltip: '移出願望清單',
-                            icon: const Icon(Icons.close),
-                            onPressed: () => wishlist.remove(item.skinUuid),
+            : Column(
+                children: [
+                  if (need.vp > 0) ...[
+                    _Cost(need: need, wallet: wallet),
+                    const SizedBox(height: 12),
+                  ],
+                  Expanded(
+                      child: ResponsiveGridView.builder(
+                    minTileWidth: 200,
+                    childAspectRatio: 0.72,
+                    itemCount: items.length,
+                    itemBuilder: (context, i) {
+                      final item = items[i];
+                      final isOnSale = onSale.contains(item.skinUuid);
+                      return Dismissible(
+                        key: ValueKey(item.skinUuid),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 24),
+                          color: Theme.of(context).colorScheme.errorContainer,
+                          child: const Icon(Icons.delete),
+                        ),
+                        onDismissed: (_) => wishlist.remove(item.skinUuid),
+                        child: SkinCard(
+                          skin: catalog.skinById(item.skinUuid),
+                          price: priceOf(item.skinUuid),
+                          highlighted: isOnSale,
+                          owned: riot.isOwned(item.skinUuid),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isOnSale)
+                                StatusChip(
+                                    label: '現在上架中', color: AppColors.warn),
+                              IconButton(
+                                tooltip: '移出願望清單',
+                                icon: const Icon(Icons.close),
+                                onPressed: () => wishlist.remove(item.skinUuid),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
+                        ),
+                      );
+                    },
+                  )),
+                ],
               ),
+      ),
+    );
+  }
+}
+
+/// 全部買下要多少 VP；登入時再比對錢包。
+class _Cost extends StatelessWidget {
+  final ValueSummary need;
+  final int? wallet;
+
+  const _Cost({required this.need, required this.wallet});
+
+  @override
+  Widget build(BuildContext context) {
+    final wallet = this.wallet;
+    final short = wallet == null ? 0 : need.vp - wallet;
+    final rows = [
+      (
+        const ValueKey('wishlist-need'),
+        '全部買下',
+        formatVp(need.vp, estimated: need.estimated)
+      ),
+      if (wallet != null) ...[
+        (const ValueKey('wishlist-wallet'), '目前持有', formatVp(wallet)),
+        (
+          const ValueKey('wishlist-short'),
+          short > 0 ? '還差' : '買完剩下',
+          formatVp(short.abs(), estimated: need.estimated)
+        ),
+      ],
+    ];
+    return PanelCard(
+      child: Column(
+        children: [
+          for (final (key, label, value) in rows)
+            Padding(
+              key: key,
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(children: [
+                Expanded(
+                    child:
+                        Text(label, style: TextStyle(color: AppColors.muted))),
+                Text(value,
+                    style: AppText.tabular(const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w500))),
+              ]),
+            ),
+        ],
       ),
     );
   }

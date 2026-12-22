@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_t/screens/agents_page.dart';
@@ -78,6 +80,34 @@ void main() {
       expect(find.byKey(const ValueKey('card-c0')), findsNothing);
       expect(find.text('1 / 12 張'), findsOneWidget);
     });
+  });
+
+  testWidgets('組合包：同名加編號，可以搜尋', (tester) async {
+    setWidth(tester, 375);
+    final h = await Harness.create(tester);
+    final api = ValorantApiService(
+        client: MockClient((_) async => http.Response.bytes(
+            utf8.encode(jsonEncode({
+              'data': [
+                for (final (id, name, path) in [
+                  ('a', 'RGX 11z Pro', 'x/Afterglow3_ThemeBundle'),
+                  ('b', 'RGX 11z Pro', 'x/AfterglowThemeBundle'),
+                  ('c', '凌空之志', 'x/AscensionThemeBundle'),
+                ])
+                  {'uuid': id, 'displayName': name, 'assetPath': path},
+              ]
+            })),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'})));
+    await tester.pumpWidget(h.wrap(home: BundlesPage(api: api)));
+    await tester.pumpAndSettle();
+    expect(find.text('RGX 11z Pro 3'), findsOneWidget);
+    expect(find.text('RGX 11z Pro 1'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('bundle-search')), '凌空');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('db-bundle-c')), findsOneWidget);
+    expect(find.byKey(const ValueKey('db-bundle-a')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('資料庫列表頁：讀取完成前離開頁面，不會丟出 setState after dispose', (tester) async {

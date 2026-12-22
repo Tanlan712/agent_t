@@ -130,6 +130,6 @@ void main() {
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('玩家卡片')).dy,
-        lessThan(tester.getTopLeft(find.text('角色')).dy));
+        lessThan(tester.getTopLeft(find.text('特務')).dy));
   });
 }

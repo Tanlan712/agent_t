@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/web_bold.dart';
 
 import '../shell/app_shell.dart';
 import '../shell/responsive_grid.dart';
@@ -172,11 +173,11 @@ class _PlayerCardsPageState extends State<PlayerCardsPage> {
               ),
               child: Text(
                 displayName,
-                style: const TextStyle(
+                style: webSafeBold(const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
-                ),
+                )),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
