@@ -79,7 +79,7 @@ class _RemoteCard extends StatelessWidget {
 
 /// 選角時的遠端選角：只在使用者按下按鈕時送出，不會自動選擇或鎖定（AGENTS.md 第 1 節）。
 /// 預設是預選特務，也可以在下拉選單改選其他特務。
-class RemotePregameControls extends StatefulWidget {
+class RemotePregameControls extends StatelessWidget {
   final LivePregame pregame;
   final RemoteActions actions;
 
@@ -104,22 +104,13 @@ class RemotePregameControls extends StatefulWidget {
   });
 
   @override
-  State<RemotePregameControls> createState() => _RemotePregameControlsState();
-}
-
-class _RemotePregameControlsState extends State<RemotePregameControls> {
-  /// 使用者在下拉選單改選的特務；null 時用預選特務。
-  String? _picked;
-
-  @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: widget.actions,
+        listenable: actions,
         builder: (context, _) {
-          final pregame = widget.pregame;
-          final actions = widget.actions;
           final me = pregame.allies.where((a) => a.isMe).firstOrNull;
           final locked = me?.selection == AgentSelection.locked;
-          final id = (_picked ?? widget.preferredAgent)?.toLowerCase();
+          final id = (actions.pickedAgent(pregame.matchId) ?? preferredAgent)
+              ?.toLowerCase();
           // 隊友已鎖定的特務不能再選。
           final taken = {
             for (final a in pregame.allies)
@@ -129,18 +120,17 @@ class _RemotePregameControlsState extends State<RemotePregameControls> {
           final blocked = id != null && taken.contains(id);
           final disabled = actions.busy || locked || id == null || blocked;
           final choices = {
-            ...widget.choices.map((c) => c.toLowerCase()),
+            ...this.choices.map((c) => c.toLowerCase()),
             if (id != null) id,
           }.toList()
-            ..sort(
-                (a, b) => widget.agent(a).name.compareTo(widget.agent(b).name));
+            ..sort((a, b) => agent(a).name.compareTo(agent(b).name));
           Future<void> run(Future<bool> Function() send) async {
-            if (await send()) widget.onDone();
+            if (await send()) onDone();
           }
 
           final current = me == null || me.agentId.isEmpty
               ? null
-              : '目前：${widget.agent(me.agentId.toLowerCase()).name}'
+              : '目前：${agent(me.agentId.toLowerCase()).name}'
                   '（${locked ? '已鎖定' : '已選擇'}）';
           return _RemoteCard(
             key: const ValueKey('remote-pregame'),
@@ -153,7 +143,7 @@ class _RemotePregameControlsState extends State<RemotePregameControls> {
                     SizedBox(
                         width: 40,
                         height: 40,
-                        child: SkinIcon(url: widget.agent(id).iconUrl)),
+                        child: SkinIcon(url: agent(id).iconUrl)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: (choices.length > 1 || id == null) && !locked
@@ -167,19 +157,20 @@ class _RemotePregameControlsState extends State<RemotePregameControls> {
                                 DropdownMenuItem(
                                     value: c,
                                     child: Text(
-                                        c ==
-                                                widget.preferredAgent
-                                                    ?.toLowerCase()
-                                            ? '${widget.agent(c).name}（預選）'
-                                            : widget.agent(c).name,
+                                        c == preferredAgent?.toLowerCase()
+                                            ? '${agent(c).name}（預選）'
+                                            : agent(c).name,
                                         overflow: TextOverflow.ellipsis)),
                             ],
                             onChanged: actions.busy
                                 ? null
-                                : (c) => setState(() => _picked = c),
+                                : (c) {
+                                    if (c != null) {
+                                      actions.pickAgent(pregame.matchId, c);
+                                    }
+                                  },
                           )
-                        : Text(
-                            id == null ? '選特務' : '預選：${widget.agent(id).name}',
+                        : Text(id == null ? '選特務' : '預選：${agent(id).name}',
                             key: const ValueKey('remote-preferred-agent'),
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),

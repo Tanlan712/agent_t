@@ -17,7 +17,12 @@ class LoadoutProvider with ChangeNotifier {
   String? _error;
   bool _disposed = false;
 
+  /// 換帳號或登出時遞增；舊帳號進行中的讀寫結果丟棄。
+  int _generation = 0;
+  String? _account;
+
   LoadoutProvider(this._client, this._riot) {
+    _account = _puuid;
     _riot.addListener(_onRiot);
   }
 
@@ -33,12 +38,16 @@ class LoadoutProvider with ChangeNotifier {
   String? get _puuid => _riot.isLoggedIn ? _riot.session?.puuid : null;
 
   void _onRiot() {
-    if (_loadedFor != null && _puuid != _loadedFor) {
-      _loadout = null;
-      _loadedFor = null;
-      _error = null;
-      _notify();
-    }
+    final puuid = _puuid;
+    if (puuid == _account) return;
+    _account = puuid;
+    _generation++;
+    _loadout = null;
+    _loadedFor = null;
+    _error = null;
+    _loading = false;
+    _busy = false;
+    _notify();
   }
 
   /// 同一帳號只讀一次；[force] 時重新讀取。
@@ -47,20 +56,26 @@ class LoadoutProvider with ChangeNotifier {
     final puuid = _puuid;
     if (s == null || puuid == null || _loading) return;
     if (!force && _loadedFor == puuid) return;
+    final gen = _generation;
     _loading = true;
     _error = null;
     _notify();
     try {
-      _loadout = await _client.fetchLoadout(s);
+      final loadout = await _client.fetchLoadout(s);
+      if (gen != _generation) return;
+      _loadout = loadout;
       _loadedFor = puuid;
     } on RemoteDisabledException catch (e) {
-      _error = e.toString();
+      if (gen == _generation) _error = e.toString();
     } on RiotApiException catch (e) {
+      if (gen != _generation) return;
       if (e.isAuthError) _riot.expire();
       _error = e.message;
     } finally {
-      _loading = false;
-      _notify();
+      if (gen == _generation) {
+        _loading = false;
+        _notify();
+      }
     }
   }
 
@@ -69,27 +84,35 @@ class LoadoutProvider with ChangeNotifier {
     final s = _riot.session;
     final puuid = _puuid;
     if (s == null || puuid == null || _busy) return false;
+    final gen = _generation;
     _busy = true;
     _error = null;
     _notify();
     try {
-      final current = await _client.fetchLoadout(s);
+      // 寫入前的讀取也不等限流冷卻，避免裝備變更晚很多才送出。
+      final current = await _client.fetchLoadout(s, failFast: true);
+      if (gen != _generation) return false;
       final next = applySkin(current,
           weaponUuid: skin.weaponUuid,
           skinUuid: skin.skinUuid,
           levelUuid: skin.levelUuid,
           chromaUuid: chromaUuid);
-      _loadout = await _client.putLoadout(s, next) ?? next;
+      final saved = await _client.putLoadout(s, next) ?? next;
+      if (gen != _generation) return false;
+      _loadout = saved;
       _loadedFor = puuid;
       return true;
     } on RemoteDisabledException catch (e) {
-      _error = e.toString();
+      if (gen == _generation) _error = e.toString();
     } on RiotApiException catch (e) {
+      if (gen != _generation) return false;
       if (e.isAuthError) _riot.expire();
       _error = e.message;
     } finally {
-      _busy = false;
-      _notify();
+      if (gen == _generation) {
+        _busy = false;
+        _notify();
+      }
     }
     return false;
   }

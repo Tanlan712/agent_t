@@ -35,9 +35,11 @@ class RemoteClient {
       '/personalization/v3/players/${s.puuid}/playerloadout';
 
   /// 目前的裝備（武器造型、噴漆、名片等）。
-  Future<Map<String, dynamic>> fetchLoadout(RiotSession s) async {
+  /// [failFast]：寫入前的讀取，限流冷卻中直接失敗。
+  Future<Map<String, dynamic>> fetchLoadout(RiotSession s,
+      {bool failFast = false}) async {
     _check();
-    return _riot.getPd(s, _loadoutPath(s), label: '取得裝備');
+    return _riot.getPd(s, _loadoutPath(s), label: '取得裝備', failFast: failFast);
   }
 
   /// 寫回整份裝備；回傳 Riot 更新後的裝備（沒有內容時為 null）。

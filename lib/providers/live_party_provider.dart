@@ -50,6 +50,9 @@ class LivePartyProvider with ChangeNotifier {
 
   Timer? _timer;
   bool _busy = false;
+
+  /// [reset] 時遞增；之前送出的請求回來後丟棄。
+  int _generation = 0;
   bool _disposed = false;
 
   LivePartyProvider(this._live, this._match, this._riot,
@@ -92,6 +95,27 @@ class LivePartyProvider with ChangeNotifier {
     _timer = null;
   }
 
+  /// 換帳號、登出或重新登入：停止輪詢並清掉所有畫面資料。
+  void reset() {
+    stop();
+    _generation++;
+    _busy = false;
+    _clear();
+    _phase = LivePhase.party;
+    _status = LiveStatus.idle;
+    _error = null;
+    notifyListeners();
+  }
+
+  void _clear() {
+    _party = null;
+    _liveMatch = null;
+    _pregame = null;
+    _pregameFetchedAt = null;
+    _skinsFor = null;
+    _skins = const {};
+  }
+
   @override
   void dispose() {
     _disposed = true;
@@ -108,10 +132,19 @@ class LivePartyProvider with ChangeNotifier {
     if (_busy || _disposed) return;
     final s = _riot.session;
     if (s == null || !_riot.isLoggedIn) {
+      stop();
+      _clear();
       _status = LiveStatus.loggedOut;
+      // token 時間到了不會有人通知：讓登入狀態更新，畫面才會換成登入提示。
+      if (s != null) {
+        _error = expiredMessage;
+        _riot.expire();
+      }
       notifyListeners();
       return;
     }
+    final gen = _generation;
+    bool stale() => _disposed || gen != _generation;
     _busy = true;
     if (_status == LiveStatus.idle) {
       _status = LiveStatus.loading;
@@ -129,7 +162,7 @@ class LivePartyProvider with ChangeNotifier {
           _sessionUnavailable = true;
           loop = '';
         }
-        if (_disposed) return;
+        if (stale()) return;
       }
       if (loop == null) {
         _liveMatch = null;
@@ -144,15 +177,15 @@ class LivePartyProvider with ChangeNotifier {
       final skipPregame = loop == 'MENUS';
       // 對局中：顯示即時對戰（使用者決定，AGENTS.md 第 2 節）。
       final coreId = skipCore ? null : await _live.fetchCoreMatchId(s);
-      if (_disposed) return;
+      if (stale()) return;
       if (coreId != null) {
         final match =
             mapCoreGame(await _live.fetchCoreMatch(s, coreId), s.puuid);
-        if (_disposed) return;
+        if (stale()) return;
         await _fillNames(s, match.players.map((p) => p.puuid));
-        if (_disposed) return;
+        if (stale()) return;
         await _loadSkins(s, coreId);
-        if (_disposed) return;
+        if (stale()) return;
         _liveMatch = match;
         _pregame = null;
         _phase = LivePhase.inGame;
@@ -163,13 +196,13 @@ class LivePartyProvider with ChangeNotifier {
       _liveMatch = null;
       _pregame = null;
       final preId = skipPregame ? null : await _live.fetchPregameMatchId(s);
-      if (_disposed) return;
+      if (stale()) return;
       if (preId != null) {
         final pre =
             mapPregame(await _live.fetchPregameMatch(s, preId), s.puuid);
-        if (_disposed) return;
+        if (stale()) return;
         await _fillNames(s, pre.allies.map((a) => a.puuid));
-        if (_disposed) return;
+        if (stale()) return;
         _pregame = pre;
         _pregameFetchedAt = _now();
         _phase = LivePhase.pregame;
@@ -179,7 +212,7 @@ class LivePartyProvider with ChangeNotifier {
       }
       _phase = LivePhase.party;
       final id = await _live.fetchPartyId(s);
-      if (_disposed) return;
+      if (stale()) return;
       if (id == null) {
         _party = null;
         _status = LiveStatus.noParty;
@@ -187,27 +220,27 @@ class LivePartyProvider with ChangeNotifier {
         return;
       }
       final party = mapParty(await _live.fetchParty(s, id), s.puuid);
-      if (_disposed) return;
+      if (stale()) return;
       await _fillNames(s, party.members.map((m) => m.puuid));
-      if (_disposed) return;
+      if (stale()) return;
       _party = party;
       _status = LiveStatus.ready;
       _error = null;
     } on RiotApiException catch (e) {
-      if (_disposed) return;
+      if (stale()) return;
       if (e.statusCode == 401) {
         stop();
-        _riot.expire();
-        _party = null;
-        _liveMatch = null;
+        _clear();
         _status = LiveStatus.loggedOut;
         _error = expiredMessage;
+        // 放最後：通知後頁面可能立刻 [reset]。
+        _riot.expire();
       } else {
         _status = LiveStatus.error;
         _error = e.message;
       }
     } finally {
-      _busy = false;
+      if (gen == _generation) _busy = false;
       notifyListeners();
     }
   }

@@ -10,6 +10,9 @@ class ShopProvider with ChangeNotifier {
   final ShopStorage _storage;
   CurrentShop _shop;
 
+  /// 畫面上這份商店屬於哪個帳號（換帳號事件之後才知道）。
+  String? _owner;
+
   ShopProvider(this._storage) : _shop = _storage.load();
 
   CurrentShop get shop => _shop;
@@ -51,17 +54,25 @@ class ShopProvider with ChangeNotifier {
   Future<void> clearFeaturedBundle() => _update(_shop.clearFeaturedBundle());
 
   /// 換帳號：把目前的商店存到 [from] 名下，換成 [to] 上次的商店（沒有時清空，等同步）。
-  /// 登出（[to] 為 null）時保留畫面上的商店，刪除 [from] 的備份。
+  /// 登出（[to] 為 null）時保留畫面上的商店，但刪除本機保存的商店與 [from] 的備份；
+  /// 之後登入別的帳號時清掉（不能讓 B 看到 A 的商店）。
   Future<void> switchAccount(String? from, String? to) async {
     if (to == null) {
-      if (from != null) await _storage.removeFor(from);
+      if (from != null) {
+        _owner = from;
+        await _storage.save(const CurrentShop());
+        await _storage.removeFor(from);
+      }
       return;
     }
-    if (from != null) await _storage.saveFor(from, _shop);
+    final owner = _owner;
+    _owner = to;
+    final shown = _shop;
     final saved = _storage.loadFor(to);
+    if (from != null) await _storage.saveFor(from, shown);
     if (saved != null) {
       await _update(saved);
-    } else if (from != null) {
+    } else if (from != null || (owner != null && owner != to)) {
       await _update(const CurrentShop());
     }
   }

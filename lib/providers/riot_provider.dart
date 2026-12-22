@@ -16,6 +16,7 @@ class RiotProvider with ChangeNotifier {
   static const expiredMessage = '登入已過期，請重新登入';
   static const invalidLoginMessage = '登入資訊無效，請重新登入並貼上完整網址';
   static const otherAccountMessage = '續期失敗：Riot 記住的是另一個帳號';
+  static const switchedMessage = '帳號已切換';
 
   final RiotClient _client;
   final DateTime Function() _now;
@@ -28,7 +29,12 @@ class RiotProvider with ChangeNotifier {
   bool _expired = false;
   RiotWallet? _wallet;
   Set<String> _owned = {};
-  bool _isBusy = false;
+  int _busy = 0;
+  String? _syncingFor;
+
+  /// 換帳號（含登出）時遞增；進行中的續期與同步看到不同的值就丟棄結果。
+  int _epoch = 0;
+  (String, Set<String>, DateTime)? _skinLevels;
 
   RiotProvider(this._client,
       {DateTime Function() now = DateTime.now,
@@ -81,7 +87,21 @@ class RiotProvider with ChangeNotifier {
   Set<String> get ownedSkinUuids =>
       isLoggedIn ? Set.unmodifiable(_owned) : const <String>{};
   bool isOwned(String skinUuid) => isLoggedIn && _owned.contains(skinUuid);
-  bool get isBusy => _isBusy;
+  bool get isBusy => _busy > 0;
+
+  /// 正在同步中的帳號 puuid；沒有同步時為 null。
+  String? get syncingFor => _syncingFor;
+
+  /// 取走剛同步到的已擁有造型等級（ItemID 小寫），讓收藏不用重抓一次；
+  /// 只能取一次，超過 5 分鐘的不給。
+  Set<String>? takeSkinLevels(String puuid) {
+    final seed = _skinLevels;
+    if (seed == null || seed.$1 != puuid) return null;
+    _skinLevels = null;
+    return _now().difference(seed.$3) > const Duration(minutes: 5)
+        ? null
+        : seed.$2;
+  }
 
   /// 登入剩餘時間；沒有登入或已過期時為 Duration.zero。
   Duration get timeLeft {
@@ -106,9 +126,7 @@ class RiotProvider with ChangeNotifier {
       {String fallbackShard = 'ap', bool autoRenew = false}) async {
     final tokens = parseRiotRedirect(pastedUrl);
     if (tokens == null) return badUrlMessage;
-    // 重新登入一律重新同步，不留著之前的錢包與已擁有資料。
-    _wallet = null;
-    _owned = {};
+    // 換成別的帳號時 _changeAccount 會清掉錢包與已擁有資料；同一個帳號保留。
     return _run(
       () async {
         final s = await _client.createSession(tokens, _now(),
@@ -122,6 +140,8 @@ class RiotProvider with ChangeNotifier {
       },
       failurePrefix: '登入失敗',
       authErrorMessage: invalidLoginMessage,
+      // 被拒絕的是新貼上的 token，和目前的登入無關。
+      expireOnAuthError: false,
     );
   }
 
@@ -131,9 +151,12 @@ class RiotProvider with ChangeNotifier {
       {String fallbackShard = 'ap'}) async {
     final tokens = parseRiotRedirect(redirectUrl);
     if (tokens == null) return badUrlMessage;
+    final epoch = _epoch;
     try {
       final s = await _client.createSession(tokens, _now(),
           fallbackShard: _session?.shard ?? fallbackShard);
+      // 續期途中登出或換了帳號：丟棄結果。
+      if (epoch != _epoch) return switchedMessage;
       // 背景續期不能偷偷換成別的帳號（多帳號時內嵌頁可能記著另一個帳號）。
       final account = _account;
       if (account != null && s.puuid != account) return otherAccountMessage;
@@ -162,23 +185,37 @@ class RiotProvider with ChangeNotifier {
       return Future.value(expiredMessage);
     }
     String resolve(String id) => catalog.skinByItemId(id)?.uuid ?? id;
+    final epoch = _epoch;
+    bool stale() => epoch != _epoch;
+    _syncingFor = s.puuid;
     return _run(() async {
-      final storefront = await _client.fetchStorefront(s);
-      onStorefront?.call(storefront);
-      final wallet = await _client.fetchWallet(s);
-      final owned = await _client.fetchOwnedSkinLevels(s);
-      final synced = mapStorefront(storefront, resolve, _now());
-      await shop.replaceShop(synced);
-      onShopSynced?.call(s.puuid, synced);
-      _wallet = wallet;
-      _owned = owned.map(resolve).toSet();
-    });
+      try {
+        final storefront = await _client.fetchStorefront(s);
+        if (stale()) return;
+        onStorefront?.call(storefront);
+        final wallet = await _client.fetchWallet(s);
+        if (stale()) return;
+        final owned = await _client.fetchOwnedSkinLevels(s);
+        if (stale()) return;
+        final synced = mapStorefront(storefront, resolve, _now());
+        await shop.replaceShop(synced);
+        if (stale()) return;
+        onShopSynced?.call(s.puuid, synced);
+        _wallet = wallet;
+        _owned = owned.map(resolve).toSet();
+        _skinLevels =
+            (s.puuid, {for (final id in owned) id.toLowerCase()}, _now());
+      } finally {
+        if (!stale()) _syncingFor = null;
+      }
+    }, stale: stale);
   }
 
   /// 切換到保存過的帳號：token 還有效就直接使用，已過期時提示重新登入。
   Future<void> switchAccount(String puuid) async {
     final target = _storage?.account(puuid);
     if (target == null || puuid == _account) return;
+    _epoch++;
     await _storage?.setActive(puuid);
     await _swapCookie(target);
     _changeAccount(puuid);
@@ -219,7 +256,10 @@ class RiotProvider with ChangeNotifier {
   Future<void> _keepCookie(String puuid) async {
     final cookies = _cookies;
     if (cookies == null) return;
+    final epoch = _epoch;
     final ssid = await cookies.read();
+    // 讀取途中換帳號或登出時，內嵌頁的 cookie 已經不是這個帳號的。
+    if (epoch != _epoch) return;
     if (ssid != null && ssid.isNotEmpty)
       await _storage?.setCookies(puuid, ssid);
   }
@@ -238,6 +278,9 @@ class RiotProvider with ChangeNotifier {
     if (puuid == _account) return;
     final from = _account;
     _account = puuid;
+    _epoch++;
+    _syncingFor = null;
+    _skinLevels = null;
     // 換帳號時不能留著前一個帳號的錢包與已擁有資料。
     _wallet = null;
     _owned = {};
@@ -256,15 +299,19 @@ class RiotProvider with ChangeNotifier {
     Future<void> Function() body, {
     String failurePrefix = '同步失敗',
     String authErrorMessage = expiredMessage,
+    bool expireOnAuthError = true,
+    bool Function()? stale,
   }) async {
-    _isBusy = true;
+    _busy++;
     notifyListeners();
     try {
       await body();
-      return null;
+      return stale?.call() == true ? switchedMessage : null;
     } on RiotApiException catch (e) {
+      // 換帳號前送出的請求失敗，不能影響現在的帳號。
+      if (stale?.call() == true) return switchedMessage;
       if (e.isAuthError) {
-        expire();
+        if (expireOnAuthError) expire();
         return authErrorMessage;
       }
       return '$failurePrefix：${e.message}';
@@ -272,7 +319,7 @@ class RiotProvider with ChangeNotifier {
       debugPrint('Riot 資料處理失敗：${e.runtimeType}');
       return '$failurePrefix：資料格式不符';
     } finally {
-      _isBusy = false;
+      _busy--;
       notifyListeners();
     }
   }

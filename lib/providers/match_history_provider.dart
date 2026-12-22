@@ -71,6 +71,8 @@ class MatchHistoryProvider with ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    // 進行中的載入看到世代改變就停下來，不再送出新請求。
+    _generation++;
     super.dispose();
   }
 
@@ -136,8 +138,18 @@ class MatchHistoryProvider with ChangeNotifier {
     final s = _session();
     if (s == null) return;
     final gen = _generation;
-    await _guarded(gen, () => _loadPage(s, _entries.length, gen));
+    var reload = false;
+    await _guarded(
+        gen, () async => reload = !await _loadPage(s, _entries.length, gen));
+    // 新場次太多、和目前的列表接不起來：整個重讀。
+    if (reload && gen == _generation) await loadFirstPage();
   }
+
+  /// [withRiotRetry]，但 [gen] 已經過期（離開頁面或重新載入）時不送出請求。
+  Future<T> _retry<T>(int gen, Future<T> Function() call) => withRiotRetry(() {
+        if (gen != _generation) throw const _Stale();
+        return call();
+      }, delay: _delay);
 
   Future<T> _optional<T>(Future<T> Function() call, T fallback) async {
     try {
@@ -154,9 +166,8 @@ class MatchHistoryProvider with ChangeNotifier {
     _rankLoading = true;
     try {
       final mmr = await _optional<Map<String, dynamic>?>(
-          () => withRiotRetry(
-              () => _client.fetchMmrJson(s, focusPuuid ?? s.puuid),
-              delay: _delay),
+          () =>
+              _retry(gen, () => _client.fetchMmrJson(s, focusPuuid ?? s.puuid)),
           null);
       if (gen != _generation) return null;
       _mmr = mmr;
@@ -185,10 +196,10 @@ class MatchHistoryProvider with ChangeNotifier {
       if (!missing) return;
       const n = MatchClient.maxUpdatesRange;
       final page = await _optional<(Map<String, int>, List<String>)?>(
-          () => withRiotRetry(
+          () => _retry(
+              gen,
               () =>
-                  _client.fetchRrPage(s, _rrSeen.length, n, puuid: focusPuuid),
-              delay: _delay),
+                  _client.fetchRrPage(s, _rrSeen.length, n, puuid: focusPuuid)),
           null);
       if (gen != _generation) return;
       if (page == null) {
@@ -239,34 +250,98 @@ class MatchHistoryProvider with ChangeNotifier {
     }
   }
 
-  Future<void> _loadPage(RiotSession s, int start, int gen) async {
-    // 網頁上限流回應沒有 CORS 標頭，只會看到「連線失敗」；查看他人時尤其容易遇到，
-    // 所以列表與單場都依 AGENTS.md 第 3 節退避重試。
-    final (refs, total) = await withRiotRetry(
-        () => _client.fetchHistory(s, start, pageSize, puuid: focusPuuid),
-        delay: _delay);
-    if (gen != _generation) return;
+  Future<(List<MatchRef>, int)> _fetchRefs(RiotSession s, int start, int gen) =>
+      // 網頁上限流回應沒有 CORS 標頭，只會看到「連線失敗」；查看他人時尤其容易遇到，
+      // 所以列表與單場都依 AGENTS.md 第 3 節退避重試。
+      _retry(gen,
+          () => _client.fetchHistory(s, start, pageSize, puuid: focusPuuid));
+
+  /// 回傳 false 代表新場次多到接不上目前的列表，需要整個重讀。
+  Future<bool> _loadPage(RiotSession s, int start, int gen) async {
+    var (refs, total) = await _fetchRefs(s, start, gen);
+    if (gen != _generation) return true;
+    final known = {for (final e in _entries) e.ref.matchId};
+    var newer = <MatchRef>[];
+    // 載入後又打了新場次：舊的位置整個往後移，會拿到已經有的場次。
+    if (start > 0 &&
+        (total > _total || refs.any((r) => known.contains(r.matchId)))) {
+      var joined = false;
+      for (var page = 0; page < 3 && !joined; page++) {
+        final (head, headTotal) = await _fetchRefs(s, newer.length, gen);
+        if (gen != _generation) return true;
+        total = headTotal;
+        for (final r in head) {
+          if (known.contains(r.matchId)) {
+            joined = true;
+            break;
+          }
+          newer.add(r);
+        }
+        if (head.isEmpty) break;
+      }
+      if (!joined) return false;
+      if (newer.isNotEmpty) {
+        final (older, _) = await _fetchRefs(s, start + newer.length, gen);
+        if (gen != _generation) return true;
+        refs = older;
+      }
+    }
     _total = total;
+    known.addAll([for (final r in newer) r.matchId]);
+    final older = [
+      for (final r in refs)
+        if (known.add(r.matchId)) r
+    ];
+    final added = [...newer, ...older];
     // 先放骨架卡片，每讀完一場就換上，不用等整頁（一頁 20 場）都讀完才顯示。
     final base = _entries.length;
-    _entries.addAll([for (final r in refs) MatchEntry(ref: r)]);
+    _entries
+      ..addAll([for (final r in older) MatchEntry(ref: r)])
+      ..insertAll(0, [for (final r in newer) MatchEntry(ref: r)]);
     notifyListeners();
-    final (fetched, authError) = await _fillDetails(
-        s, gen, [for (var i = 0; i < refs.length; i++) base + i]);
-    if (gen != _generation) return;
+    final (fetched, authError) = await _fillDetails(s, gen, [
+      for (var i = 0; i < newer.length; i++) i,
+      for (var i = 0; i < older.length; i++) newer.length + base + i,
+    ]);
+    if (gen != _generation) return true;
     if (authError != null) {
       // 還沒讀到的場次不留骨架。
-      _entries.removeRange(base, _entries.length);
+      final ids = {for (final r in added) r.matchId};
+      _entries.removeWhere((e) => ids.contains(e.ref.matchId));
       throw authError;
     }
 
-    await _finishDetails(s, gen, fetched, base, refs.length);
-    if (gen != _generation) return;
+    await _finishDetails(s, gen, fetched, 0, _entries.length);
+    if (gen != _generation) return true;
 
     // 每場 RR 最後補上：列表已經可以看，RR 讀到後再填進卡片。
-    await _ensureRr(s, refs, gen);
-    if (gen != _generation) return;
-    _refresh(base, refs.length);
+    await _ensureNewRr(s, newer, gen);
+    if (gen != _generation) return true;
+    await _ensureRr(s, older, gen);
+    if (gen != _generation) return true;
+    _refresh(0, _entries.length);
+    return true;
+  }
+
+  /// 新場次的 RR 在競技更新的最前面，要另外讀；排在舊的前面（近期 RR 用）。
+  Future<void> _ensureNewRr(RiotSession s, List<MatchRef> refs, int gen) async {
+    if (!refs.any((r) => r.queueId == 'competitive')) return;
+    final page = await _optional<(Map<String, int>, List<String>)?>(
+        () => _retry(
+            gen,
+            () => _client.fetchRrPage(s, 0, MatchClient.maxUpdatesRange,
+                puuid: focusPuuid)),
+        null);
+    if (page == null || gen != _generation) return;
+    final (rr, ids) = page;
+    final merged = {...rr};
+    for (final e in _rr.entries) {
+      merged.putIfAbsent(e.key, () => e.value);
+    }
+    _rr
+      ..clear()
+      ..addAll(merged);
+    _rrSeen.addAll(ids);
   }
 
   /// 重新讀取失敗的場次（限流或連線失敗後，使用者按「重試」）。
@@ -311,9 +386,8 @@ class MatchHistoryProvider with ChangeNotifier {
         final i = indices[next++];
         final ref = _entries[i].ref;
         try {
-          final json = await withRiotRetry(
-              () => cache.json(s, ref.matchId, _client),
-              delay: _delay);
+          final json =
+              await _retry(gen, () => cache.json(s, ref.matchId, _client));
           final d = mapMatchDetail(json, focusPuuid ?? s.puuid,
               selfPuuid: s.puuid, rrChange: _rr[ref.matchId]);
           fetched[ref.matchId] = d;
@@ -343,6 +417,7 @@ class MatchHistoryProvider with ChangeNotifier {
         for (final p in d.teams.values.expand((t) => t))
           if (p.riotId == unknownPlayerName) p.puuid,
     };
+    if (gen != _generation) return;
     final names = await _optional(
         () => _client.fetchNames(s, unnamed), <String, String>{});
     if (gen != _generation) return;
@@ -371,4 +446,9 @@ class MatchHistoryProvider with ChangeNotifier {
       _entries[i] = MatchEntry(ref: e.ref, detail: d);
     }
   }
+}
+
+/// 這次載入已經作廢。
+class _Stale implements Exception {
+  const _Stale();
 }

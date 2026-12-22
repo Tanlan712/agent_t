@@ -69,6 +69,13 @@ class CollectionProvider with ChangeNotifier {
     _notify();
 
     final queue = [...types];
+    // 剛同步商店時已經讀過造型等級，不重抓。
+    final seed = _riot.takeSkinLevels(puuid);
+    if (seed != null) {
+      _owned[ItemTypes.skinLevel] = seed;
+      queue.remove(ItemTypes.skinLevel);
+      _notify();
+    }
     Future<void> worker() async {
       while (queue.isNotEmpty && gen == _generation) {
         final type = queue.removeAt(0);
@@ -107,6 +114,9 @@ class CollectionProvider with ChangeNotifier {
   }
 
   Future<void> refresh() async {
+    // 使用者按重新整理：一律向 Riot 重讀。
+    final puuid = _puuid;
+    if (puuid != null) _riot.takeSkinLevels(puuid);
     _reset();
     await load();
   }

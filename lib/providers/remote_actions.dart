@@ -22,6 +22,17 @@ class RemoteActions with ChangeNotifier {
 
   bool get busy => _busy;
 
+  (String, String)? _picked;
+
+  /// [matchId] 的選角裡使用者改選的特務；放在這裡，捲出畫面再回來不會變回預選。
+  String? pickedAgent(String matchId) =>
+      _picked?.$1 == matchId ? _picked!.$2 : null;
+
+  void pickAgent(String matchId, String agentId) {
+    _picked = (matchId, agentId);
+    _notify();
+  }
+
   /// 上一個動作的錯誤；成功後清除。
   String? get error => _error;
 

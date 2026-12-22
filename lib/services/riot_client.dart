@@ -45,6 +45,7 @@ class RiotClient {
   static const _radianite = 'e59aa87c-4cbf-517a-5983-6e81511be9b7';
   static const _kingdom = '85ca954a-41f2-ce94-9b45-8ca3dd39a00d';
   static const _skinLevelType = 'e7c63390-eda7-46e0-bb7a-a6abdacd2433';
+  static const coolingDownMessage = '請求太頻繁，請稍後再試';
 
   /// 社群通用的平台描述（PC／Windows）。
   static final _clientPlatform = base64Encode(utf8.encode(jsonEncode({
@@ -139,16 +140,21 @@ class RiotClient {
   }
 
   /// pd 端點的共用 GET：帶齊 4 個標頭；非 2xx 丟出 [RiotApiException]。
+  /// [failFast]：限流冷卻中就直接失敗、不排隊等（遠端寫入前的讀取用）。
   Future<Map<String, dynamic>> getPd(
     RiotSession s,
     String path, {
     Map<String, String>? query,
+    bool failFast = false,
     required String label,
   }) =>
-      _json(
-          label,
-          () => _client.get(Uri.https(s.pdHost, path, query),
-              headers: _pdHeaders(s)));
+      _json(label, () {
+        final uri = Uri.https(s.pdHost, path, query);
+        if (!failFast) return _client.get(uri, headers: _pdHeaders(s));
+        final request = _UrgentRequest('GET', uri)
+          ..headers.addAll(_pdHeaders(s));
+        return _client.send(request).then(http.Response.fromStream);
+      });
 
   /// 即時對局（glz）端點的 GET；依 AGENTS.md 只允許讀取。
   Future<Map<String, dynamic>> getGlz(
@@ -164,6 +170,7 @@ class RiotClient {
   /// 遠端操作的寫入（使用者同意後，規格 2026-10-22-remote-control-design.md）。
   /// [host] 是 `pd` 或 `glz`；回應不是 JSON 物件（例如空的）時回傳 null。
   /// 不自動重試：寫入重送可能重複排隊或重複鎖定。
+  /// 限流冷卻中直接失敗，不排隊等冷卻結束後才送出（使用者早已不預期它會執行）。
   Future<Map<String, dynamic>?> sendRemote(
     RiotSession s,
     String method,
@@ -174,7 +181,7 @@ class RiotClient {
     required String label,
   }) async {
     final uri = Uri.https(host == 'glz' ? s.glzHost : s.pdHost, path, query);
-    final request = http.Request(method, uri)
+    final request = _UrgentRequest(method, uri)
       ..headers.addAll({..._pdHeaders(s), 'Content-Type': 'application/json'});
     if (method != 'DELETE') {
       request.body = body == null ? '{}' : jsonEncode(body);
@@ -182,6 +189,8 @@ class RiotClient {
     final http.Response response;
     try {
       response = await http.Response.fromStream(await _client.send(request));
+    } on _CoolingDown {
+      throw RiotApiException(429, '$label：$coolingDownMessage');
     } catch (_) {
       throw RiotApiException(null, '$label：連線失敗');
     }
@@ -312,6 +321,8 @@ class RiotClient {
     final http.Response response;
     try {
       response = await send();
+    } on _CoolingDown {
+      throw RiotApiException(429, '$label：$coolingDownMessage');
     } catch (_) {
       throw RiotApiException(null, '$label：連線失敗');
     }
@@ -329,6 +340,13 @@ class RiotClient {
     }
   }
 }
+
+/// 使用者按下按鈕的寫入（與它之前的讀取）：限流冷卻中直接失敗，不延後送出。
+class _UrgentRequest extends http.Request {
+  _UrgentRequest(super.method, super.url);
+}
+
+class _CoolingDown implements Exception {}
 
 /// 限制 *.a.pvp.net 同時進行中的請求數；其他主機（登入、valorant-api）不受影響。
 class _PvpLimitedClient extends http.BaseClient {
@@ -356,9 +374,12 @@ class _PvpLimitedClient extends http.BaseClient {
     }
   }
 
+  bool get _paused => _pauseUntil?.isAfter(DateTime.now()) ?? false;
+
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     if (!request.url.host.endsWith('.a.pvp.net')) return _inner.send(request);
+    if (request is _UrgentRequest && _paused) throw _CoolingDown();
     if (_running < _max) {
       _running++;
     } else {
@@ -368,6 +389,8 @@ class _PvpLimitedClient extends http.BaseClient {
       await slot.future;
     }
     try {
+      // 等名額的時候才開始冷卻，一樣直接失敗（名額由下面的 finally 交還）。
+      if (request is _UrgentRequest && _paused) throw _CoolingDown();
       // 限流暫停中：等暫停結束再送，不要讓排隊的請求一個個撞上限流、各自用完重試次數。
       for (;;) {
         final until = _pauseUntil;

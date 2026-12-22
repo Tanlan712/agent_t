@@ -163,6 +163,19 @@ class RecentFormLoader with ChangeNotifier {
   /// 自己已結束場次的摘要快取：有存的場次不再抓 match-details。
   final FormGameStorage? store;
 
+  /// 戰績、牌位與 MMR 超過這個時間，下次被要求時重讀（場次詳情仍走快取）。
+  final Duration ttl;
+  final DateTime Function() _now;
+
+  final Map<String, DateTime> _loadedAt = {};
+  final Map<String, DateTime> _rankAt = {};
+  final Map<String, DateTime> _mmrAt = {};
+
+  /// 進行中的 MMR 請求：牌位與 MMR 共用同一個。
+  final Map<String, Future<Map<String, dynamic>>> _mmrFlights = {};
+  String? _match;
+  bool _settled = false;
+
   final Map<String, FormStatus> _status = {};
   final Map<String, RecentForm> _forms = {};
   final Queue<String> _queue = Queue();
@@ -191,8 +204,28 @@ class RecentFormLoader with ChangeNotifier {
       this.maxRetries = 3,
       this.onDetails,
       this.store,
+      this.ttl = const Duration(minutes: 10),
+      DateTime Function() now = DateTime.now,
       Future<void> Function(Duration)? delay})
-      : _delay = delay ?? Future<void>.delayed;
+      : _now = now,
+        _delay = delay ?? Future<void>.delayed;
+
+  bool _stale(DateTime? at) => at != null && _now().difference(at) >= ttl;
+
+  /// 進入新的一場（選角或對局）：同一場只清一次這些玩家的舊結果。
+  void enterMatch(String matchId, Iterable<String> puuids) {
+    if (matchId == _match) return;
+    _match = matchId;
+    _settled = false;
+    puuids.forEach(forget);
+  }
+
+  /// 對局結束回到大廳：清掉舊結果，讓剛打完的場次出現。
+  void leaveMatch(Iterable<String> puuids) {
+    if (_match == null || _settled) return;
+    _settled = true;
+    puuids.forEach(forget);
+  }
 
   /// 佇列與結果以「模式 + 玩家」為單位；[queue] 為 null 時不限模式。
   /// 場數不是預設值時另外快取（例如即時對局的小號判斷要 10 場）。
@@ -227,11 +260,14 @@ class RecentFormLoader with ChangeNotifier {
       if (_status[k] == FormStatus.loading) continue;
       _status.remove(k);
       _forms.remove(k);
+      _loadedAt.remove(k);
     }
     if (_profileStatus[puuid] != FormStatus.loading) {
       _profileStatus.remove(puuid);
       _mmr.remove(puuid);
+      _mmrAt.remove(puuid);
     }
+    _ranks.removeWhere((k, _) => k.endsWith('|$puuid'));
     _notify();
   }
 
@@ -257,7 +293,8 @@ class RecentFormLoader with ChangeNotifier {
       }
       if (profileFor.contains(puuid)) {
         final ps = _profileStatus[puuid];
-        if (ps != FormStatus.loading && ps != FormStatus.done) {
+        if (ps != FormStatus.loading &&
+            (ps != FormStatus.done || _stale(_mmrAt[puuid]))) {
           final k = '$_profilePrefix$puuid';
           (_owners[k] ??= {}).add(o);
           _queue.remove(k);
@@ -266,7 +303,14 @@ class RecentFormLoader with ChangeNotifier {
         }
       }
       final st = _status[p];
-      if (st == FormStatus.loading || st == FormStatus.done) continue;
+      if (st == FormStatus.loading) continue;
+      // 牌位上次沒讀到或已經太舊時，整列重排一次。
+      final rankKey = '$seasonId|$puuid';
+      final rankDue = rankFor.contains(puuid) &&
+          seasonId.isNotEmpty &&
+          (_ranks[rankKey]?.status == RankStatus.unavailable ||
+              _stale(_rankAt[rankKey]));
+      if (st == FormStatus.done && !rankDue && !_stale(_loadedAt[p])) continue;
       (_owners[p] ??= {}).add(o);
       if (front.contains(p)) continue;
       _queue.remove(p);
@@ -355,6 +399,7 @@ class RecentFormLoader with ChangeNotifier {
       if (_disposed) return;
       _forms[key] = form;
       _status[key] = FormStatus.done;
+      _loadedAt[key] = _now();
     } on RiotApiException catch (e) {
       if (_disposed) return;
       if (e.statusCode == 401) {
@@ -376,11 +421,12 @@ class RecentFormLoader with ChangeNotifier {
   /// 牌位只是補充資訊：失敗（401 以外）時維持未知，不影響最近戰績。
   Future<void> _loadRank(RiotSession s, String puuid, String season) async {
     final k = '$season|$puuid';
-    if (_ranks.containsKey(k)) return;
+    if (_ranks[k]?.status == RankStatus.visible && !_stale(_rankAt[k])) return;
     try {
-      final mmr = await _retry(() => _client.fetchMmrJson(s, puuid));
+      final mmr = await _fetchMmr(s, puuid);
       // 使用者決定（2026-10-21）：隱藏牌位的玩家也直接顯示。
       _ranks[k] = PlayerRank(RankStatus.visible, seasonTier(mmr, season));
+      _rankAt[k] = _now();
     } on RiotApiException catch (e) {
       if (e.statusCode == 401) rethrow;
       // 無法確認對方是否公開：一律不顯示。
@@ -396,7 +442,8 @@ class RecentFormLoader with ChangeNotifier {
     _profileStatus[puuid] = FormStatus.loading;
     _notify();
     try {
-      _mmr[puuid] = await _retry(() => _client.fetchMmrJson(s, puuid));
+      _mmr[puuid] = await _fetchMmr(s, puuid);
+      _mmrAt[puuid] = _now();
       _profileStatus[puuid] = FormStatus.done;
     } on RiotApiException catch (e) {
       _profileStatus[puuid] = FormStatus.failed;
@@ -409,6 +456,22 @@ class RecentFormLoader with ChangeNotifier {
       _profileStatus[puuid] = FormStatus.failed;
     }
     _notify();
+  }
+
+  /// 同一位玩家同時只送一個 MMR 請求；剛讀過的直接用。
+  Future<Map<String, dynamic>> _fetchMmr(RiotSession s, String puuid) {
+    final cached = _mmr[puuid];
+    if (cached != null && !_stale(_mmrAt[puuid])) return Future.value(cached);
+    return _mmrFlights[puuid] ??= () async {
+      try {
+        final mmr = await _retry(() => _client.fetchMmrJson(s, puuid));
+        _mmr[puuid] = mmr;
+        _mmrAt[puuid] = _now();
+        return mmr;
+      } finally {
+        _mmrFlights.remove(puuid);
+      }
+    }();
   }
 
   Future<RecentForm> _load(

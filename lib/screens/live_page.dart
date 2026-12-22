@@ -55,19 +55,35 @@ class _LivePageState extends State<LivePage> {
   /// 遠端操作（使用者在設定頁同意後才顯示，規格 2026-10-22-remote-control-design.md）。
   late final RemoteActions _remote;
   String? _formsFor;
+  late final RiotProvider _riot;
+
+  /// 目前在為哪個帳號輪詢；沒有登入時為 null。
+  String? _pollingFor;
 
   @override
   void initState() {
     super.initState();
-    _live = LivePartyProvider(context.read<LiveClient>(),
-        context.read<MatchClient>(), context.read<RiotProvider>());
-    _remote = RemoteActions(
-        context.read<RemoteClient>(), context.read<RiotProvider>());
+    _riot = context.read<RiotProvider>();
+    _live = LivePartyProvider(
+        context.read<LiveClient>(), context.read<MatchClient>(), _riot);
+    _remote = RemoteActions(context.read<RemoteClient>(), _riot);
     _forms = context.read<RecentFormLoader>();
     _live.addListener(_requestForms);
+    _riot.addListener(_onRiot);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && context.read<RiotProvider>().isLoggedIn) _live.start();
+      if (mounted) _onRiot();
     });
+  }
+
+  /// 登入、重新登入、換帳號時（重新）開始輪詢；登出或過期時停止並清空。
+  void _onRiot() {
+    final puuid = _riot.isLoggedIn ? _riot.session?.puuid : null;
+    if (puuid == _pollingFor) return;
+    _pollingFor = puuid;
+    _formsFor = null;
+    _forms.cancelPending(owner: this);
+    _live.reset();
+    if (puuid != null) _live.start();
   }
 
   /// 使用者決定（AGENTS.md 第 2 節）：對局中查每位玩家的最近 5 場（同模式，教練除外）；
@@ -78,6 +94,7 @@ class _LivePageState extends State<LivePage> {
     if (_live.phase == LivePhase.inGame && m != null) {
       _request(
           'core:${m.matchId}',
+          m.matchId,
           [
             for (final id in m.teamIds)
               for (final p in m.team(id))
@@ -95,12 +112,14 @@ class _LivePageState extends State<LivePage> {
       final key = 'party:${members.join(',')}';
       if (key != _formsFor) {
         _formsFor = key;
+        _forms.leaveMatch(members);
         requestCombatStats(context, members,
             games: memberStatsGames, owner: this);
       }
     } else if (_live.phase == LivePhase.pregame && pre != null) {
       _request(
           'pre:${pre.matchId}',
+          pre.matchId,
           [for (final a in pre.allies) a.puuid],
           pre.queueId,
           pre.seasonId,
@@ -111,10 +130,13 @@ class _LivePageState extends State<LivePage> {
     }
   }
 
-  void _request(String key, List<String> puuids, String queue, String seasonId,
-      Set<String> rankFor) {
+  void _request(String key, String matchId, List<String> puuids, String queue,
+      String seasonId, Set<String> rankFor) {
     if (key == _formsFor) return;
     _formsFor = key;
+    final me = context.read<RiotProvider>().session?.puuid;
+    // 新的一場：上一場的戰績與牌位重讀（場次詳情仍走快取）。
+    _forms.enterMatch(matchId, {...puuids, if (me != null) me});
     _forms.request(puuids,
         owner: this,
         queue: queue,
@@ -125,7 +147,6 @@ class _LivePageState extends State<LivePage> {
         games: liveFormGames);
     // 「遇過」的標示：另外排入自己最近的場次（不限模式），讀到的場次會記下同場玩家。
     // 已讀過的場次走快取，不會重複請求。
-    final me = context.read<RiotProvider>().session?.puuid;
     if (me != null) {
       _forms.request([me], owner: this, games: encounterScanGames);
     }
@@ -133,6 +154,7 @@ class _LivePageState extends State<LivePage> {
 
   @override
   void dispose() {
+    _riot.removeListener(_onRiot);
     _live.removeListener(_requestForms);
     _forms.cancelPending(owner: this);
     _remote.dispose();
@@ -770,7 +792,7 @@ const _selectionLabels = {
 };
 
 /// 選角中（pregame）的畫面：我方 5 人；Riot 不提供對手，只顯示人數與已鎖定人數。
-class _PregameView extends StatefulWidget {
+class _PregameView extends StatelessWidget {
   final LivePregame pregame;
   final LivePartyProvider live;
   final MatchReferenceProvider ref;
@@ -787,32 +809,8 @@ class _PregameView extends StatefulWidget {
       this.remote});
 
   @override
-  State<_PregameView> createState() => _PregameViewState();
-}
-
-class _PregameViewState extends State<_PregameView> {
-  /// 只在畫面上倒數，不會多發請求。
-  late final Timer _tick =
-      Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-
-  @override
-  void initState() {
-    super.initState();
-    _tick;
-  }
-
-  @override
-  void dispose() {
-    _tick.cancel();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final pre = widget.pregame;
-    final fetched = widget.live.pregameFetchedAt ?? DateTime.now();
-    final left = pre.remaining - DateTime.now().difference(fetched);
-    final seconds = left.isNegative ? 0 : left.inSeconds;
+    final pre = pregame;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 16),
       children: [
@@ -824,18 +822,17 @@ class _PregameViewState extends State<_PregameView> {
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text(widget.ref.map(pre.mapId).name,
+                Text(ref.map(pre.mapId).name,
                     style: Theme.of(context).textTheme.titleLarge),
                 if (pre.queueId.isNotEmpty) Text(queueName(pre.queueId)),
                 Text('選角中', style: TextStyle(color: AppColors.owned)),
-                Text('剩餘 $seconds 秒',
-                    key: const ValueKey('pregame-remaining'),
-                    style: TextStyle(color: AppColors.muted)),
+                _Countdown(
+                    remaining: pre.remaining, fetchedAt: live.pregameFetchedAt),
               ],
             ),
           ),
         ),
-        if (widget.remote case final r?) ...[
+        if (remote case final r?) ...[
           const SizedBox(height: 16),
           r,
         ],
@@ -853,11 +850,11 @@ class _PregameViewState extends State<_PregameView> {
                 _PregameRow(
                     player: a,
                     matchId: pre.matchId,
-                    live: widget.live,
-                    ref: widget.ref,
+                    live: live,
+                    ref: ref,
                     queue: pre.queueId,
                     seasonId: pre.seasonId,
-                    rules: widget.rules),
+                    rules: rules),
             ],
           ),
         ),
@@ -874,6 +871,42 @@ class _PregameViewState extends State<_PregameView> {
         ),
       ],
     );
+  }
+}
+
+/// 選角剩餘時間：只有自己每秒重畫，不會多發請求。
+class _Countdown extends StatefulWidget {
+  final Duration remaining;
+  final DateTime? fetchedAt;
+
+  const _Countdown({required this.remaining, required this.fetchedAt});
+
+  @override
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown> {
+  late final Timer _tick;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fetched = widget.fetchedAt ?? DateTime.now();
+    final left = widget.remaining - DateTime.now().difference(fetched);
+    return Text('剩餘 ${left.isNegative ? 0 : left.inSeconds} 秒',
+        key: const ValueKey('pregame-remaining'),
+        style: TextStyle(color: AppColors.muted));
   }
 }
 

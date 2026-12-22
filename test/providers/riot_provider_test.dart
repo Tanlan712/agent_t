@@ -113,7 +113,7 @@ void reviewFixTests() {
     expect(p.ownedSkinUuids, isEmpty);
   });
 
-  test('重新登入時清掉前一個帳號的資料', () async {
+  test('登入另一個帳號時清掉前一個帳號的資料', () async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final shop = ShopProvider(ShopStorage(prefs));
@@ -123,7 +123,8 @@ void reviewFixTests() {
     final p = RiotProvider(RiotClient(client: riotClient()), now: () => now);
     await p.login(fakeRedirect);
     await p.sync(shop: shop, catalog: catalog);
-    await p.login(fakeRedirect);
+    await p.login(
+        fakeRedirect.replaceAll(fakeAccessToken, fakeJwt({'sub': 'puuid-2'})));
     expect(p.isOwned('skin-odin'), isFalse);
     expect(p.wallet, isNull);
   });

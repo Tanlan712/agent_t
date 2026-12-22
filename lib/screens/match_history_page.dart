@@ -96,7 +96,20 @@ class _MatchHistoryPageState extends State<MatchHistoryPage> {
       );
     }
 
-    return AppShell(currentRoute: '/matches', title: '對戰紀錄', child: body);
+    return AppShell(
+      currentRoute: '/matches',
+      title: '對戰紀錄',
+      actions: [
+        if (riot.isLoggedIn)
+          IconButton(
+            key: const ValueKey('history-refresh'),
+            icon: const Icon(Icons.refresh),
+            tooltip: '重新整理',
+            onPressed: history.isLoading ? null : history.loadFirstPage,
+          ),
+      ],
+      child: body,
+    );
   }
 }
 

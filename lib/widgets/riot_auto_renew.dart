@@ -51,6 +51,9 @@ class _RiotAutoRenewState extends State<RiotAutoRenew> {
   bool _running = false;
   int _failures = 0;
 
+  /// 第幾次續期；舊的一次（例如換帳號前開的）回報時忽略。
+  int _attempt = 0;
+
   /// 正在為哪個帳號續期；切換帳號後重新計算失敗次數。
   String? _renewFor;
 
@@ -93,6 +96,11 @@ class _RiotAutoRenewState extends State<RiotAutoRenew> {
       _failures = 0;
       _cooldown?.cancel();
       _cooldown = null;
+      // 進行中的續期是前一個帳號的：放棄，讓新帳號重新開始。
+      if (_running) {
+        _timeout?.cancel();
+        setState(() => _running = false);
+      }
     }
     if (_running || _cooldown != null) return;
     if (!riot.canAutoRenew || riot.isBusy) return;
@@ -102,16 +110,20 @@ class _RiotAutoRenewState extends State<RiotAutoRenew> {
       return;
     }
     if (_failures >= RiotAutoRenew.maxFailures) return;
-    setState(() => _running = true);
+    setState(() {
+      _running = true;
+      _attempt++;
+    });
     _timeout = Timer(RiotAutoRenew.timeout, () => _finish(false));
   }
 
-  Future<void> _onRedirect(String url) async {
-    if (!_running) return;
+  Future<void> _onRedirect(int attempt, String url) async {
+    if (!_running || attempt != _attempt) return;
     _timeout?.cancel();
     final riot = _riot!;
     final error = await riot.renew(url,
         fallbackShard: context.read<SettingsProvider>().settings.loginShard);
+    if (attempt != _attempt) return;
     _finish(error == null);
   }
 
@@ -133,6 +145,7 @@ class _RiotAutoRenewState extends State<RiotAutoRenew> {
   @override
   Widget build(BuildContext context) {
     if (!_enabled) return widget.child;
+    final attempt = _attempt;
     // 一律包在 Stack 裡，開始或結束續期時畫面不會重建。
     return Stack(
       textDirection: TextDirection.ltr,
@@ -144,7 +157,11 @@ class _RiotAutoRenewState extends State<RiotAutoRenew> {
             top: 0,
             width: 1,
             height: 1,
-            child: widget.silentLogin(_onRedirect),
+            // 每次續期都是新的內嵌頁。
+            child: KeyedSubtree(
+              key: ValueKey(attempt),
+              child: widget.silentLogin((url) => _onRedirect(attempt, url)),
+            ),
           ),
       ],
     );
