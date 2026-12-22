@@ -16,6 +16,7 @@ import '../providers/wishlist_provider.dart';
 import '../shell/app_shell.dart';
 import '../shell/nav_items.dart' show wishlistEnabled;
 import '../shell/responsive_grid.dart';
+import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import '../widgets/accessory_store.dart';
 import '../widgets/bundle_tile.dart';
@@ -23,6 +24,7 @@ import '../widgets/catalog_gate.dart';
 import '../widgets/reset_countdown_card.dart';
 import '../widgets/combat_stats.dart';
 import '../widgets/hud/hud.dart';
+import '../widgets/shop_hero.dart';
 import '../widgets/skin_card.dart';
 import '../widgets/skin_tile.dart' show wishlistGold;
 import 'details/bundle_detail_page.dart'
@@ -195,7 +197,8 @@ class MyShopPage extends StatelessWidget {
       children: [
         if (shop.nightMarket.isNotEmpty)
           ResponsiveGrid(
-            minTileWidth: 240,
+            // K：手機一列兩張，不用一張佔滿整個畫面。
+            minTileWidth: context.appStyle.nav == NavLayout.hubTabs ? 140 : 240,
             childAspectRatio: _cardAspect,
             children: [
               for (final e in shop.nightMarket)
@@ -348,6 +351,56 @@ class MyShopPage extends StatelessWidget {
                       ],
                     ],
                   );
+              if (context.appStyle.nav == NavLayout.hubTabs) {
+                // K：大倒數 → 每日商店與造型預覽 → 夜市 → 組合包 → 其餘資訊。
+                return BentoGrid(children: [
+                  if (riot.isLoggedIn || shop.daily.isNotEmpty)
+                    BentoTile(
+                        span: 12,
+                        child: ShopHero(
+                            shop: shop,
+                            resetHour: settings.resetHour,
+                            resetMinute: settings.resetMinute,
+                            now: now,
+                            action:
+                                riot.isLoggedIn ? const _SyncButton() : null)),
+                  if (!riot.isLoggedIn)
+                    const BentoTile(span: 12, child: _LoginHero()),
+                  BentoTile(
+                      span: 12,
+                      child: shop.daily.isEmpty
+                          ? dailySection
+                          : DailyShowcase(
+                              key: const ValueKey('shop-daily'),
+                              picks: [
+                                for (final e in shop.daily)
+                                  DailyPick(
+                                      uuid: e.skinUuid,
+                                      skin: catalog.skinById(e.skinUuid),
+                                      price: e.price,
+                                      owned: riot.isOwned(e.skinUuid),
+                                      wished: dailyActive &&
+                                          matched.contains(e.skinUuid)),
+                              ],
+                              walletVp: riot.wallet?.vp,
+                              loader: loader,
+                              onOpen: openSkin)),
+                  if (shop.nightMarket.isNotEmpty)
+                    BentoTile(span: 12, child: nightSection),
+                  if (bundles.isNotEmpty)
+                    BentoTile(span: 12, child: bundleSection),
+                  if (riot.isLoggedIn)
+                    const BentoTile(
+                        span: 8, medium: 6, child: _RiotBar(showSync: false)),
+                  if (countdown != null)
+                    BentoTile(span: 4, medium: 6, child: countdown),
+                  if (hits != null) BentoTile(span: 4, medium: 6, child: hits),
+                  if (shop.accessories.isNotEmpty)
+                    BentoTile(
+                        span: 12,
+                        child: AccessoryStoreSection(shop: shop, now: t)),
+                ]);
+              }
               return BentoGrid(children: [
                 BentoTile(
                     span: 12,
@@ -537,7 +590,10 @@ class _Section extends StatelessWidget {
 /// 頁面頂端的 Riot 帳號列：未登入時引導登入，登入後提供同步與錢包。
 /// 已登入的帳號列：帳號、同步按鈕，以及我的戰鬥數據（使用者決定 2026-10-22）。
 class _RiotBar extends StatefulWidget {
-  const _RiotBar();
+  /// K 的同步按鈕放在大倒數旁邊，這裡不重複。
+  final bool showSync;
+
+  const _RiotBar({this.showSync = true});
 
   @override
   State<_RiotBar> createState() => _RiotBarState();
@@ -560,23 +616,6 @@ class _RiotBarState extends State<_RiotBar> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) requestCombatStats(context, [me], games: selfStatsGames);
     });
-  }
-
-  Future<void> _sync(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final riot = context.read<RiotProvider>();
-    final loader = context.read<RecentFormLoader>();
-    final error = await riot.sync(
-      shop: context.read<ShopProvider>(),
-      catalog: context.read<CatalogProvider>(),
-    );
-    // 同步時也重新讀我的戰鬥數據。
-    final me = riot.session?.puuid;
-    if (error == null && me != null && context.mounted) {
-      loader.forget(me);
-      requestCombatStats(context, [me], games: selfStatsGames);
-    }
-    messenger.showSnackBar(SnackBar(content: Text(error ?? '已從 Riot 同步商店')));
   }
 
   @override
@@ -612,16 +651,7 @@ class _RiotBarState extends State<_RiotBar> {
                 ),
               ],
             ),
-            FilledButton.icon(
-              onPressed: riot.isBusy ? null : () => _sync(context),
-              icon: riot.isBusy
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.sync),
-              label: const Text('從 Riot 同步'),
-            ),
+            if (widget.showSync) const _SyncButton(),
           ],
         ),
         const SizedBox(height: 12),
@@ -629,7 +659,7 @@ class _RiotBarState extends State<_RiotBar> {
         Material(
           type: MaterialType.transparency,
           child: InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: AppRadius.box(8),
             onTap: () => Navigator.pushNamedAndRemoveUntil(
                 context, '/matches', (_) => false),
             child: Padding(
@@ -640,6 +670,44 @@ class _RiotBarState extends State<_RiotBar> {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// 從 Riot 同步商店與錢包，並重新讀我的戰鬥數據；結果用 SnackBar 顯示。
+Future<void> _syncShop(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final riot = context.read<RiotProvider>();
+  final loader = context.read<RecentFormLoader>();
+  final error = await riot.sync(
+    shop: context.read<ShopProvider>(),
+    catalog: context.read<CatalogProvider>(),
+  );
+  // 同步時也重新讀我的戰鬥數據。
+  final me = riot.session?.puuid;
+  if (error == null && me != null && context.mounted) {
+    loader.forget(me);
+    requestCombatStats(context, [me], games: selfStatsGames);
+  }
+  messenger.showSnackBar(SnackBar(content: Text(error ?? '已從 Riot 同步商店')));
+}
+
+/// 「從 Riot 同步」按鈕；同步中顯示轉圈並停用。
+class _SyncButton extends StatelessWidget {
+  const _SyncButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = context.watch<RiotProvider>().isBusy;
+    return FilledButton.icon(
+      onPressed: busy ? null : () => _syncShop(context),
+      icon: busy
+          ? const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2))
+          : const Icon(Icons.sync),
+      label: const Text('從 Riot 同步'),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_t/shell/app_shell.dart';
+import 'package:agent_t/shell/nav/hub_nav.dart';
 import 'package:agent_t/shell/nav/top_nav.dart';
 import 'package:agent_t/shell/side_nav.dart';
 import 'package:agent_t/theme/theme_ids.dart';
@@ -113,7 +114,13 @@ void main() {
   testWidgets('375 寬：所有風格都用底部導覽', (tester) async {
     for (final s in ThemeStyleId.values) {
       await pump(tester, s, width: 375);
-      expect(find.byType(NavigationBar), findsOneWidget, reason: '$s');
+      // K 用自己的五個分頁。
+      expect(
+          s == ThemeStyleId.avaritia
+              ? find.byType(HubBottomNav)
+              : find.byType(NavigationBar),
+          findsOneWidget,
+          reason: '$s');
       expect(find.byType(TopNav), findsNothing);
     }
   });

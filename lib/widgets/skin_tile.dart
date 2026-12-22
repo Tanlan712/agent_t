@@ -32,7 +32,7 @@ class SkinTile extends StatelessWidget {
     final skin = this.skin;
     return Card(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.box(12),
         side: highlighted
             ? BorderSide(color: wishlistGold, width: 3)
             : BorderSide.none,

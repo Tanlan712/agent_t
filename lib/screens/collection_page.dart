@@ -776,7 +776,7 @@ class _AgentsTab extends StatelessWidget {
                                 fontSize: 12, fontWeight: FontWeight.w600))),
                         const SizedBox(height: 4),
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(3),
+                          borderRadius: AppRadius.box(3),
                           child: LinearProgressIndicator(
                             value: lv.total == 0 ? 0 : lv.reached / lv.total,
                             minHeight: 4,

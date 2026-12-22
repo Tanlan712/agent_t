@@ -106,7 +106,7 @@ class _PassPaceCardState extends State<PassPaceCard> {
                           style: AppText.tabular(muted))),
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: AppRadius.box(3),
                       child: LinearProgressIndicator(
                         value: pace.perDay == null || pace.perDay == 0
                             ? (gained > 0 ? 1 : 0)

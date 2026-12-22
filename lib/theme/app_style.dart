@@ -22,6 +22,9 @@ enum NavLayout {
 
   /// J：透明底的分組側欄（選中項目是白色浮起小卡），內容放在右邊的白色工作台裡。
   consoleRail,
+
+  /// K：五個主分頁（nav_hubs.dart），分頁內的頁面用頁首的次分頁切換。
+  hubTabs,
 }
 
 enum HeaderVariant {
@@ -37,6 +40,7 @@ enum HeaderVariant {
   glass,
   dashboard,
   console,
+  avaritia,
 }
 
 /// [material]：MD3 填色卡片（無邊框、12px 圓角、hover 疊一層狀態色）。
@@ -55,7 +59,10 @@ enum CardVariant {
   dashboard,
 
   /// J：工作台上的淺灰面板、細邊、沒有陰影。
-  console
+  console,
+
+  /// K：方角、細邊、純色底。
+  square
 }
 
 enum KpiVariant { tiles, terminalLines, evaNumerals, evaBracket }
@@ -276,5 +283,19 @@ const _styles = <ThemeStyleId, AppStyle>{
     tileWidthFactor: 1,
     headerTitleSize: 30,
     headerWeight: FontWeight.w600,
+  ),
+  ThemeStyleId.avaritia: AppStyle(
+    id: ThemeStyleId.avaritia,
+    nav: NavLayout.hubTabs,
+    header: HeaderVariant.avaritia,
+    card: CardVariant.square,
+    kpi: KpiVariant.tiles,
+    cardRadius: 0,
+    bentoGap: 16,
+    gridSpacing: 8,
+    tileWidthFactor: 1,
+    contentMaxWidth: 1180,
+    headerTitleSize: 26,
+    headerWeight: FontWeight.w700,
   ),
 };

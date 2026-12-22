@@ -33,7 +33,7 @@ class PassCard extends StatelessWidget {
                     color: AppColors.win, fontWeight: FontWeight.w600))
           else ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(4),
+              borderRadius: AppRadius.box(4),
               child: LinearProgressIndicator(
                 key: const ValueKey('bp-progress'),
                 value: next <= 0 ? 0 : (pass.towardsNext / next).clamp(0, 1),
@@ -103,7 +103,7 @@ class _ChapterSectionState extends State<_ChapterSection> {
           Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: AppRadius.box(8),
               onTap: () => setState(() => _expanded = !_expanded),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -196,7 +196,7 @@ class _RewardTile extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: reached ? AppColors.surfaceHigh : AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.box(8),
         border: Border.all(color: borderColor, width: isNext || free ? 2 : 1),
       ),
       child: Column(

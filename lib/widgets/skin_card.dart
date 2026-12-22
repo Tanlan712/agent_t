@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/skin_info.dart';
+import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
 import 'tier_badge.dart';
@@ -31,11 +32,14 @@ class SkinCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final skin = this.skin;
     final textTheme = Theme.of(context).textTheme;
+    // K：方角、純色底（不用漸層）。
+    final square = context.appStyle.card == CardVariant.square;
     // 圓角卡片，底部稀有度色條。
     return Card(
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
+        borderRadius:
+            BorderRadius.all(Radius.circular(square ? 0 : AppRadius.card)),
         side: highlighted
             ? BorderSide(color: AppColors.wishlistGold, width: 3)
             : BorderSide(color: AppColors.outline),
@@ -46,7 +50,7 @@ class SkinCard extends StatelessWidget {
           border: Border(
               bottom: BorderSide(
                   color: skin?.tier.color ?? AppColors.outline, width: 3)),
-          gradient: skin == null
+          gradient: skin == null || square
               ? null
               : LinearGradient(
                   begin: Alignment.topCenter,

@@ -396,7 +396,7 @@ class _RecentForm extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: resultColor(d.summary.won).withOpacity(0.2),
                   border: Border.all(color: resultColor(d.summary.won)),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: AppRadius.box(4),
                 ),
                 child: Text(resultLabel(d.summary.won),
                     style: TextStyle(
@@ -683,7 +683,7 @@ class MatchCard extends StatelessWidget {
 
     final agentIcon = ClipRRect(
       key: ValueKey('card-agent-${s.matchId}'),
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: AppRadius.box(6),
       child: Container(
         color: color.withOpacity(0.15),
         child: SkinIcon(url: agent.iconUrl),
@@ -818,6 +818,8 @@ class _MapBackdrop extends StatelessWidget {
         ? AppColors.surfaceHigh
         : AppColors.surface;
     final url = this.url;
+    // K 不用漸層：整片同色蓋住地圖圖片，勝負只看左側色條與文字。
+    final plain = context.appStyle.card == CardVariant.square;
     return Stack(
       key: const ValueKey('match-card-bg'),
       fit: StackFit.expand,
@@ -829,24 +831,28 @@ class _MapBackdrop extends StatelessWidget {
               errorBuilder: (_, __, ___) => const SizedBox.shrink()),
         DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                base.withOpacity(0.55),
-                base.withOpacity(0.88),
-                base.withOpacity(0.96),
-              ],
-              stops: const [0, 0.4, 1],
-            ),
+            color: plain ? base.withOpacity(0.9) : null,
+            gradient: plain
+                ? null
+                : LinearGradient(
+                    colors: [
+                      base.withOpacity(0.55),
+                      base.withOpacity(0.88),
+                      base.withOpacity(0.96),
+                    ],
+                    stops: const [0, 0.4, 1],
+                  ),
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [color.withOpacity(0.22), color.withOpacity(0)],
-              stops: const [0, 0.45],
+        if (!plain)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [color.withOpacity(0.22), color.withOpacity(0)],
+                stops: const [0, 0.45],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

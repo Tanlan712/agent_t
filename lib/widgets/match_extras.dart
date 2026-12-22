@@ -90,7 +90,7 @@ class HighlightChips extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             border: Border.all(color: color),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: AppRadius.box(16),
           ),
           child: Text('$label × $n',
               style: TextStyle(color: color, fontWeight: FontWeight.w600)),
@@ -171,7 +171,7 @@ class _RoundChip extends StatelessWidget {
     return Tooltip(
       message: '第 ${round.number + 1} 回合・${roundEndLabel(round.end)}',
       child: InkWell(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.box(6),
         onTap: onTap,
         child: Container(
           width: 34,
@@ -180,7 +180,7 @@ class _RoundChip extends StatelessWidget {
             color: color.withOpacity(selected ? 0.35 : 0.15),
             border: Border.all(
                 color: selected ? color : color.withOpacity(0), width: 1.5),
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: AppRadius.box(6),
           ),
           child: Column(children: [
             Text('${round.number + 1}',
