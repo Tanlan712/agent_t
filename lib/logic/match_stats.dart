@@ -69,9 +69,11 @@ List<int> rrSeries(Iterable<MatchSummary> games) {
   ];
 }
 
-/// ACS 走勢：由舊到新。
-List<int> acsSeries(Iterable<MatchSummary> games) =>
-    [for (final g in _oldestFirst(games)) g.acs];
+/// ACS 走勢：由舊到新（只算回合制場次）。
+List<int> acsSeries(Iterable<MatchSummary> games) => [
+      for (final g in _oldestFirst(games))
+        if (g.roundBased) g.acs
+    ];
 
 /// 一組場次（同一位特務或同一張地圖）的統計。
 class GroupStat {
@@ -83,6 +85,8 @@ class GroupStat {
 
   /// 總擊殺 ÷ 總死亡（沒有死亡時用 1）。
   final double avgKd;
+
+  /// 只算回合制場次；都沒有時為 0。
   final double avgAcs;
 
   const GroupStat({
@@ -108,6 +112,7 @@ List<GroupStat> statsBy(
         final decided = list.where((g) => g.won != null).toList();
         final kills = list.fold<int>(0, (s, g) => s + g.kills);
         final deaths = list.fold<int>(0, (s, g) => s + g.deaths);
+        final rounds = list.where((g) => g.roundBased).toList();
         return GroupStat(
           key: e.key,
           games: list.length,
@@ -115,7 +120,9 @@ List<GroupStat> statsBy(
               ? null
               : decided.where((g) => g.won == true).length / decided.length,
           avgKd: kills / (deaths == 0 ? 1 : deaths),
-          avgAcs: list.fold<int>(0, (s, g) => s + g.acs) / list.length,
+          avgAcs: rounds.isEmpty
+              ? 0
+              : rounds.fold<int>(0, (s, g) => s + g.acs) / rounds.length,
         );
       }(),
   ];

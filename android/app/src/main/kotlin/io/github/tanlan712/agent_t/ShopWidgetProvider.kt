@@ -50,6 +50,7 @@ class ShopWidgetProvider : AppWidgetProvider() {
             if (json == null || lines == null || lines.length() == 0) {
                 views.setTextViewText(R.id.widget_status, "打開 App 登入並同步商店")
                 for (id in lineIds) views.setViewVisibility(id, View.GONE)
+                views.setViewVisibility(R.id.widget_night, View.GONE)
                 return views
             }
             val expires = json.optLong("expiresAt", 0L)

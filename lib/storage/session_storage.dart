@@ -202,7 +202,17 @@ class SessionStorage {
     _write();
   }
 
+  /// 寫入失敗（儲存空間已滿）時只是下次要重新登入，不算登入失敗。
   Future<void> _write() async {
+    try {
+      await _persist();
+    } catch (e) {
+      // 錯誤內容可能包含 token，只記錄類型。
+      debugPrint('$key 寫入失敗：${e.runtimeType}');
+    }
+  }
+
+  Future<void> _persist() async {
     if (_accounts.isEmpty) {
       await _prefs.remove(key);
     } else {

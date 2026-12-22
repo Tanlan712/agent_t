@@ -31,8 +31,21 @@ List<MatchRef> mapHistory(Map<String, dynamic> json) => [
         ),
     ];
 
+/// 超凡以上（tier 24+）的 RR 是累積值，不是每個牌位 0～99。
+const _cumulativeRrTier = 24;
+
+int _rrDelta(Map<String, dynamic> m) {
+  final before = _int(m['TierBeforeUpdate']);
+  final after = _int(m['TierAfterUpdate']);
+  final rr =
+      _int(m['RankedRatingAfterUpdate']) - _int(m['RankedRatingBeforeUpdate']);
+  if (before >= _cumulativeRrTier && after >= _cumulativeRrTier) return rr;
+  return (after - before) * 100 + rr;
+}
+
 /// 每場競技的 RR 變化。實測 RankedRatingEarned 常為 0，所以改用前後牌位計算：
-/// (TierAfter − TierBefore) × 100 + (RRAfter − RRBefore)，升降牌也正確。
+/// (TierAfter − TierBefore) × 100 + (RRAfter − RRBefore)，升降牌也正確；
+/// 前後都在超凡以上時 RR 是累積值，直接相減。
 /// 非競技場次與定級中（TierBeforeUpdate 為 0）不列入。
 Map<String, int> rrByMatch(Map<String, dynamic> competitiveUpdates) => {
       for (final m
@@ -41,10 +54,7 @@ Map<String, int> rrByMatch(Map<String, dynamic> competitiveUpdates) => {
         if (m['QueueID'] == 'competitive' &&
             _int(m['TierBeforeUpdate']) > 0 &&
             _int(m['TierAfterUpdate']) > 0)
-          m['MatchID'] as String:
-              (_int(m['TierAfterUpdate']) - _int(m['TierBeforeUpdate'])) * 100 +
-                  _int(m['RankedRatingAfterUpdate']) -
-                  _int(m['RankedRatingBeforeUpdate']),
+          m['MatchID'] as String: _rrDelta(m),
     };
 
 RankInfo? mapRank(Map<String, dynamic> mmr) {
@@ -262,9 +272,16 @@ MatchDetail mapMatchDetail(Map<String, dynamic> json, String focusPuuid,
       assists: me?.assists ?? 0,
       acs: me?.acs ?? 0,
       rrChange: rrChange,
+      noRounds: _noRoundMode(info['gameMode'] as String? ?? ''),
     ),
     teams: teams,
   );
+}
+
+/// gameMode 路徑屬於沒有回合的模式（自訂對戰沒有 queueId 時靠它判斷）。
+bool _noRoundMode(String gameMode) {
+  final m = gameMode.toLowerCase();
+  return ['deathmatch', 'hurm', 'gungame', 'snowball'].any(m.contains);
 }
 
 /// teams[] 有 won 旗標時以它為準（投降等提早結束的場次回合數不代表勝負）。

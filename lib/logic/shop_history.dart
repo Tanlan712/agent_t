@@ -16,7 +16,7 @@ class ShopDay {
   DateTime get startsAt => expiresAt.subtract(const Duration(days: 1));
 
   factory ShopDay.fromJson(Map<String, dynamic> json) => ShopDay(
-        expiresAt: DateTime.parse(json['e'] as String),
+        expiresAt: DateTime.parse(json['e'] as String).toLocal(),
         skins: [for (final s in json['s'] as List<dynamic>) s as String],
         prices: [
           for (final p in json['p'] as List<dynamic>? ?? const [])
@@ -41,7 +41,7 @@ class NightRun {
       {required this.endsAt, required this.skins, this.prices = const []});
 
   factory NightRun.fromJson(Map<String, dynamic> json) => NightRun(
-        endsAt: DateTime.parse(json['e'] as String),
+        endsAt: DateTime.parse(json['e'] as String).toLocal(),
         skins: [for (final s in json['s'] as List<dynamic>) s as String],
         prices: [
           for (final p in json['p'] as List<dynamic>? ?? const [])
@@ -217,8 +217,10 @@ SkinAppearance? appearanceOf(ShopHistory h, String skinUuid) {
 
 /// 「3 天前」「今天」這類相對日期（以本地日曆日計算）。
 String daysAgoLabel(DateTime when, DateTime now) {
-  final a = DateTime(when.year, when.month, when.day);
-  final b = DateTime(now.year, now.month, now.day);
+  final w = when.toLocal(), t = now.toLocal();
+  // 用 UTC 表示本地的日曆日，避免日光節約時間讓一天不是 24 小時。
+  final a = DateTime.utc(w.year, w.month, w.day);
+  final b = DateTime.utc(t.year, t.month, t.day);
   final n = b.difference(a).inDays;
   if (n <= 0) return '今天';
   if (n == 1) return '昨天';

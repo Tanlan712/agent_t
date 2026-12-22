@@ -53,7 +53,7 @@ void main() {
             night: ['n'], nightEnds: DateTime.utc(2026, 11, 5)));
     final back = ShopHistory.fromJson(h.toJson());
     expect(back.days.single.skins, ['a', 'b', 'c', 'd']);
-    expect(back.days.single.expiresAt, e1);
+    expect(back.days.single.expiresAt, e1.toLocal());
     expect(back.nights.single.skins, ['n']);
   });
 

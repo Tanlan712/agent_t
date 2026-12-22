@@ -72,8 +72,8 @@ void main() {
     expect(rrSeries(const []), isEmpty);
   });
 
-  test('ACS 走勢：由舊到新', () {
-    expect(acsSeries(games), [90, 180, 150, 300]);
+  test('ACS 走勢：由舊到新，死鬥不算', () {
+    expect(acsSeries(games), [180, 150, 300]);
   });
 
   group('依特務／地圖分組', () {
@@ -84,7 +84,8 @@ void main() {
       expect(jett.games, 3);
       expect(jett.winRate, closeTo(0.5, 1e-9));
       expect(jett.avgKd, closeTo(40 / 30, 1e-9));
-      expect(jett.avgAcs, closeTo((300 + 180 + 90) / 3, 1e-9));
+      // g1 是死鬥，不列入 ACS 平均。
+      expect(jett.avgAcs, closeTo((300 + 180) / 2, 1e-9));
       expect(byAgent.last.winRate, 0);
     });
 

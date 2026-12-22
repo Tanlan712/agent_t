@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -162,6 +163,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('已還原'), findsOneWidget);
     expect(h.prefs.getString('encounters_v1'), '{"a":{}}');
+  });
+
+  testWidgets('備份：iOS 還原後停在請使用者關閉 App 的畫面', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    const clip = '{"format":"agent-t-backup","version":1,'
+        '"data":{"encounters_v1":{"t":"s","v":"{}"}}}';
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async =>
+            call.method == 'Clipboard.getData' ? {'text': clip} : null);
+    final h = await Harness.create(tester);
+    await tester.pumpWidget(h.wrap(
+        home: const Scaffold(
+            body: SingleChildScrollView(
+                child: BackupCard(files: NoFileShare())))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('backup-paste')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('backup-restore-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('backup-reopen')), findsOneWidget);
+    expect(find.byKey(const ValueKey('backup-restart')), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('backup-reopen')), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('主題排程：開啟後依時間覆蓋明暗', (tester) async {

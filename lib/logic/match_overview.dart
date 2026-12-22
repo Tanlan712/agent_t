@@ -29,6 +29,9 @@ class HistoryOverview {
   final double? headshot;
   final double? adr;
 
+  /// 回合制場次的平均 ACS；沒有時為 null。
+  final double? acs;
+
   /// 最近 10 場，由新到舊。
   final List<MatchDetail> form;
 
@@ -46,6 +49,7 @@ class HistoryOverview {
     required this.kd,
     required this.headshot,
     required this.adr,
+    this.acs,
     required this.form,
     required this.topAgents,
     this.modes = const [],
@@ -76,7 +80,15 @@ HistoryOverview summarizeHistory(List<MatchDetail> details) {
       for (final l in lines)
         if (l.headshotPercent case final h?) h,
     ]),
-    adr: _avg([for (final l in lines) l.adr]),
+    adr: _avg([
+      for (final d in details)
+        if (d.summary.roundBased)
+          if (focusLine(d) case final l?) l.adr,
+    ]),
+    acs: _avg([
+      for (final s in summaries)
+        if (s.roundBased) s.acs,
+    ]),
     form: details.take(10).toList(),
     topAgents: statsBy(summaries, (s) => s.myAgentId).take(3).toList(),
     modes: statsBy(summaries, (s) => s.queueId),

@@ -95,7 +95,7 @@ class MainActivity : FlutterActivity() {
 
     private fun writeSsid(ssid: String, done: () -> Unit) {
         val manager = CookieManager.getInstance()
-        manager.setCookie(riotAuthUrl, "ssid=$ssid; Path=/; Secure; HttpOnly") {
+        manager.setCookie(riotAuthUrl, "ssid=$ssid; Path=/; Max-Age=2592000; Secure; HttpOnly") {
             manager.flush()
             done()
         }
