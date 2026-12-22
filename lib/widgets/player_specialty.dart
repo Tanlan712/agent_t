@@ -44,7 +44,7 @@ class PlayerSpecialty extends StatelessWidget {
           for (final a in agents)
             Tooltip(
               message:
-                  '${ref.agent(a.agentId).name}：${a.games} 場、勝 ${a.wins}、平均 ACS ${a.avgAcs.round()}',
+                  '${ref.agent(a.agentId).name}：${a.games} 場、勝 ${a.wins}${a.avgAcs == 0 ? '' : '、平均 ACS ${a.avgAcs.round()}'}',
               triggerMode: TooltipTriggerMode.tap,
               // Text.rich：窄螢幕時可以換行，不會 overflow。
               child: Text.rich(
@@ -59,7 +59,7 @@ class PlayerSpecialty extends StatelessWidget {
                   ),
                   TextSpan(
                       text:
-                          ' ${ref.agent(a.agentId).name} ${a.games} 場・${(a.wins / a.games * 100).round()}%・ACS ${a.avgAcs.round()}'),
+                          ' ${ref.agent(a.agentId).name} ${a.games} 場・${(a.wins / a.games * 100).round()}%${a.avgAcs == 0 ? '' : '・ACS ${a.avgAcs.round()}'}'),
                 ]),
                 style: AppText.tabular(
                     TextStyle(color: AppColors.text, fontSize: 12)),

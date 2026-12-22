@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:collection';
+
 import 'package:http/http.dart' as http;
 
 /// valorant-api.com 的共用 GET 客戶端：同一網址同時只下載一次，
@@ -6,6 +9,11 @@ import 'package:http/http.dart' as http;
 class SharedGetClient extends http.BaseClient {
   final http.Client _inner;
   final Map<String, Future<_Cached>> _entries = {};
+
+  /// 同時送出的請求上限（AGENTS.md 第 3 節：背景請求同時最多 2 個）。
+  static const maxConcurrent = 2;
+  int _active = 0;
+  final _waiting = Queue<Completer<void>>();
 
   SharedGetClient([http.Client? inner]) : _inner = inner ?? http.Client();
 
@@ -42,6 +50,26 @@ class SharedGetClient extends http.BaseClient {
   }
 
   Future<_Cached> _fetch(http.BaseRequest request) async {
+    if (_active < maxConcurrent) {
+      _active++;
+    } else {
+      final turn = Completer<void>();
+      _waiting.add(turn);
+      await turn.future;
+    }
+    try {
+      return await _download(request);
+    } finally {
+      // 有人在等就直接把名額交給他。
+      if (_waiting.isEmpty) {
+        _active--;
+      } else {
+        _waiting.removeFirst().complete();
+      }
+    }
+  }
+
+  Future<_Cached> _download(http.BaseRequest request) async {
     final copy = http.Request('GET', request.url)
       ..headers.addAll(request.headers);
     final res = await _inner.send(copy);

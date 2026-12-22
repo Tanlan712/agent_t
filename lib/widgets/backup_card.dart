@@ -149,24 +149,28 @@ class _BackupCardState extends State<BackupCard> {
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: Text(n == null ? '還原未完成' : '已還原'),
-        content: Text(n == null ? '請重新開啟後再還原一次。' : '已寫入 $n 筆資料，重新開啟後套用。'),
-        actions: [
-          FilledButton(
-            key: const ValueKey('backup-restart'),
-            onPressed: () {
-              Navigator.pop(context);
-              // 網頁版重新載入；App 關閉後由使用者重新開啟（各頁的資料是開啟時讀進來的）。
-              if (kIsWeb && pwa != null) {
-                pwa.reload();
-              } else if (!kIsWeb) {
-                SystemNavigator.pop();
-              }
-            },
-            child: const Text(kIsWeb ? '重新載入' : '關閉 App'),
-          ),
-        ],
+      // 寫入已停用，Android 返回鍵也不能關掉這個提示。
+      builder: (context) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(n == null ? '還原未完成' : '已還原'),
+          content: Text(n == null ? '請重新開啟後再還原一次。' : '已寫入 $n 筆資料，重新開啟後套用。'),
+          actions: [
+            FilledButton(
+              key: const ValueKey('backup-restart'),
+              onPressed: () {
+                Navigator.pop(context);
+                // 網頁版重新載入；App 關閉後由使用者重新開啟（各頁的資料是開啟時讀進來的）。
+                if (kIsWeb && pwa != null) {
+                  pwa.reload();
+                } else if (!kIsWeb) {
+                  SystemNavigator.pop();
+                }
+              },
+              child: const Text(kIsWeb ? '重新載入' : '關閉 App'),
+            ),
+          ],
+        ),
       ),
     );
   }

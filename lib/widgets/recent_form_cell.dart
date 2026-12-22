@@ -56,8 +56,11 @@ class RecentFormCell extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 11)),
           ),
-        const SizedBox(width: 6),
-        Text('平均 ${form.avgAcs!.round()}', style: muted),
+        // 全是死鬥這類沒有回合的場次時沒有平均。
+        if (form.avgAcs case final avg?) ...[
+          const SizedBox(width: 6),
+          Text('平均 ${avg.round()}', style: muted),
+        ],
       ],
     );
   }
