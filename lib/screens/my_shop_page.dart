@@ -150,10 +150,7 @@ class MyShopPage extends StatelessWidget {
                 load: loader.load)));
 
     // 商店只能由登入同步取得（使用者決定 2026-10-22），不提供手動輸入。
-    final emptyHint = riot.isLoggedIn ? '按「從 Riot 同步」讀取' : '登入 Riot 後會自動同步';
-
     final dailySection = _Section(
-      emptyHint: emptyHint,
       key: const ValueKey('shop-daily'),
       title: '每日商店',
       emptyIcon: Icons.storefront,
@@ -181,11 +178,9 @@ class MyShopPage extends StatelessWidget {
     );
 
     final nightSection = _Section(
-      emptyHint: '夜市開放期間，登入 Riot 後會自動顯示',
       key: const ValueKey('shop-night'),
       title: '夜市',
       emptyIcon: Icons.nightlight_outlined,
-      emptyLabel: '尚未開放',
       emptyTitle: '尚未開放',
       status: shop.nightMarket.isEmpty
           ? null
@@ -264,7 +259,6 @@ class MyShopPage extends StatelessWidget {
 
     final bundleSection = _Section(
       key: const ValueKey('shop-bundles'),
-      emptyHint: '登入 Riot 後會自動顯示',
       title: '精選組合包',
       emptyIcon: Icons.card_giftcard,
       status: bundles.length > 1 ? '${bundles.length} 組' : null,
@@ -522,10 +516,8 @@ class _Section extends StatelessWidget {
   final String? status;
   final IconData emptyIcon;
 
-  /// 沒有資料時標題旁的文字與空狀態標題（夜市為「尚未開放」）。
-  final String emptyLabel;
+  /// 沒有資料時只顯示這個標題（介面文字精簡，AGENTS.md 第 6 節）。
   final String emptyTitle;
-  final String emptyHint;
 
   /// null 時不顯示新增／編輯按鈕。
   final VoidCallback? onEdit;
@@ -536,9 +528,7 @@ class _Section extends StatelessWidget {
     required this.title,
     required this.status,
     required this.emptyIcon,
-    this.emptyLabel = '尚未輸入',
     this.emptyTitle = '還沒有資料',
-    required this.emptyHint,
     this.onEdit,
     required this.children,
   });
@@ -560,7 +550,7 @@ class _Section extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  empty ? emptyLabel : (status ?? ''),
+                  empty ? '' : (status ?? ''),
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color:
@@ -578,7 +568,7 @@ class _Section extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (empty)
-            EmptyState(icon: emptyIcon, title: emptyTitle, message: emptyHint)
+            EmptyState(icon: emptyIcon, title: emptyTitle)
           else
             ...children,
         ],

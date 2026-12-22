@@ -30,13 +30,13 @@ class CustomGameConfig {
 
 const _modeNames = {
   'bomb': '標準',
-  'quickbomb': '超速衝點',
+  'quickbomb': '輻能搶攻',
   'deathmatch': '死鬥',
   'hurm': '團隊死鬥',
-  'gungame': '軍備升級',
-  'oneforall': '複製',
-  'snowballfight': '雪球大戰',
-  'swiftplay': '輕鬆打',
+  'gungame': '超激進戰',
+  'oneforall': '複製亂戰',
+  'snowballfight': '打雪仗',
+  'swiftplay': '超速衝點',
   'newmap': '輕鬆打',
 };
 

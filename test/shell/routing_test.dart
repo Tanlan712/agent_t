@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:agent_t/shell/nav_items.dart'
-    show wishlistEnabled;
+import 'package:agent_t/shell/nav_items.dart' show wishlistEnabled;
 
 import '../app_harness.dart';
 import 'app_shell_test.dart' show setWidth;
@@ -47,19 +46,19 @@ void main() {
     expect(observer.replaces, 1);
   });
 
-  testWidgets('手機寬度：更多 → 角色，選單關閉並換頁', (tester) async {
+  testWidgets('手機寬度：更多 → 特務，選單關閉並換頁', (tester) async {
     setWidth(tester, 400);
     final h = await Harness.create(tester);
     await tester.pumpWidget(h.wrap(useAppRoutes: true));
     await tester.pumpAndSettle();
     await tester.tap(find.text('更多'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('角色'));
+    await tester.tap(find.text('特務'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     // 手機版的頁面標題在 PageHeader（與網頁版相同），不在 AppBar。
     expect(tester.widget<Text>(find.byKey(const ValueKey('header-title'))).data,
-        '角色');
+        '特務');
   });
 
   testWidgets('子頁面（造型搜尋器）有返回鍵', (tester) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../logic/database_logic.dart' show groupByWeaponCategory;
+import '../logic/collection_value.dart';
 import '../logic/equipped_view.dart';
 import '../logic/loadout_logic.dart';
 import '../logic/progress_logic.dart';
@@ -9,6 +10,10 @@ import '../models/app_settings.dart';
 import '../models/match_models.dart' show RefItem;
 import '../models/player_loadout.dart';
 import '../models/progress_reference.dart';
+import '../models/skin_info.dart';
+import '../models/tier.dart';
+import '../providers/catalog_provider.dart';
+import '../providers/offer_price_provider.dart';
 import '../providers/collection_provider.dart';
 import '../providers/loadout_provider.dart';
 import '../providers/progress_provider.dart';
@@ -117,6 +122,13 @@ class _CollectionPageState extends State<CollectionPage> {
     final titles = items(ItemTypes.title, ref.titles);
     final skinCount = skins.fold<int>(0, (a, g) => a + g.skins.length);
 
+    final catalog = context.watch<CatalogProvider?>();
+    final prices = context.watch<OfferPriceProvider?>();
+    ValueSummary valueOf(Iterable<OwnedSkin> list) => summarizeSkins([
+          for (final s in list)
+            if (catalog?.skinById(s.skinUuid) case final info?) info,
+        ], (s) => prices?.priceOf(s));
+
     Widget tab(List<String> types, bool empty, Widget content) {
       final error = types.map((t) => col.errors[t]).whereType<String>();
       if (error.isNotEmpty) {
@@ -175,6 +187,15 @@ class _CollectionPageState extends State<CollectionPage> {
                         loading: col.isLoading &&
                             col.owned[ItemTypes.skinLevel] == null,
                         weapons: weaponSummaries(of(ItemTypes.skinLevel), ref),
+                        total: valueOf(skins.expand((g) => g.skins)),
+                        byWeapon: {
+                          for (final w in ref.weapons)
+                            w.uuid: valueOf(skinsForWeapon(
+                                of(ItemTypes.skinLevel),
+                                of(ItemTypes.skinChroma),
+                                ref,
+                                w.uuid)),
+                        },
                         playVideo: widget.playVideo)),
                 tab(
                     [ItemTypes.agent],
@@ -385,8 +406,14 @@ class _WeaponGrid extends StatelessWidget {
   /// 擁有的造型總數（從我的商店移過來的 KPI，使用者決定 2026-10-22）。
   final int ownedCount;
 
+  /// 擁有造型的估計價值（全部、各槍）。
+  final ValueSummary total;
+  final Map<String, ValueSummary> byWeapon;
+
   const _WeaponGrid(
       {required this.weapons,
+      required this.total,
+      required this.byWeapon,
       required this.playVideo,
       required this.ownedCount,
       this.loading = false});
@@ -395,20 +422,58 @@ class _WeaponGrid extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          KpiTile(
-              key: const ValueKey('collection-owned-skins'),
-              label: '已擁有造型',
-              value: loading ? '—' : '$ownedCount'),
+          Row(children: [
+            Expanded(
+              child: KpiTile(
+                  key: const ValueKey('collection-owned-skins'),
+                  label: '已擁有造型',
+                  value: loading ? '—' : '$ownedCount'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: KpiTile(
+                  key: const ValueKey('collection-value'),
+                  // 大字不放中文（網頁版粗體中文會破字），估算寫在標籤。
+                  label: total.estimated ? '收藏總價值（估算）' : '收藏總價值',
+                  value: loading || total.vp == 0 ? '—' : formatVp(total.vp)),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          if (!loading && total.byTier.isNotEmpty) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final MapEntry(key: tier, value: v)
+                    in total.byTier.entries)
+                  StatusChip(
+                      key: ValueKey('value-tier-${tier.devName}'),
+                      label: '${tier.label} ${v.count} 款・${formatVp(v.vp)}',
+                      color: tier.color),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const ValueKey('all-skins'),
+              onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                      builder: (_) => WeaponSkinsPage(
+                          weaponName: '全部造型', playVideo: playVideo))),
+              icon: const Icon(Icons.filter_list, size: 18),
+              label: const Text('全部造型'),
+            ),
+          ),
           const SizedBox(height: 16),
           for (final (label, list) in groupByWeaponCategory(
               weapons, (w) => w.category, (w) => w.categoryText)) ...[
             SectionHeader(
               key: ValueKey('weapon-section-$label'),
               title: label,
-              trailing: Text(
-                  loading
-                      ? '讀取中…'
-                      : '擁有 ${list.fold(0, (n, w) => n + w.ownedCount)} 款',
+              trailing: Text(loading ? '讀取中…' : _sectionSummary(list),
                   style: TextStyle(color: AppColors.muted)),
             ),
             ResponsiveGrid(
@@ -421,6 +486,15 @@ class _WeaponGrid extends StatelessWidget {
           ],
         ],
       );
+
+  String _sectionSummary(List<WeaponSummary> list) {
+    final count = list.fold(0, (n, w) => n + w.ownedCount);
+    final values = [for (final w in list) byWeapon[w.uuid]];
+    final vp = values.fold(0, (n, v) => n + (v?.vp ?? 0));
+    return vp == 0
+        ? '擁有 $count 款'
+        : '擁有 $count 款・${formatVp(vp, estimated: values.any((v) => v?.estimated ?? false))}';
+  }
 
   Widget _card(BuildContext context, WeaponSummary w) {
     final none = w.ownedCount == 0;
@@ -461,13 +535,14 @@ class _WeaponGrid extends StatelessWidget {
 
 /// 某把槍擁有的造型；同意遠端操作後可以直接裝備（規格 2026-10-22-remote-control-design.md）。
 class WeaponSkinsPage extends StatefulWidget {
-  final String weaponUuid;
+  /// null 代表所有武器的造型（只瀏覽，不裝備）。
+  final String? weaponUuid;
   final String weaponName;
   final SkinVideoOpener playVideo;
 
   const WeaponSkinsPage({
     super.key,
-    required this.weaponUuid,
+    this.weaponUuid,
     required this.weaponName,
     this.playVideo = showSkinVideo,
   });
@@ -476,14 +551,29 @@ class WeaponSkinsPage extends StatefulWidget {
   State<WeaponSkinsPage> createState() => _WeaponSkinsPageState();
 }
 
+enum _SkinSort {
+  name('名稱'),
+  rarity('稀有度'),
+  value('價值');
+
+  const _SkinSort(this.label);
+
+  final String label;
+}
+
 class _WeaponSkinsPageState extends State<WeaponSkinsPage> {
+  _SkinSort _sort = _SkinSort.name;
+  Tier? _tier;
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       // 只有同意遠端操作時才讀取目前的裝備。
-      if (context.read<SettingsProvider>().settings.remoteControl) {
+      if (widget.weaponUuid != null &&
+          context.read<SettingsProvider>().settings.remoteControl) {
         context.read<LoadoutProvider>().load();
       }
     });
@@ -500,11 +590,44 @@ class _WeaponSkinsPageState extends State<WeaponSkinsPage> {
     final chromas = col.owned[ItemTypes.skinChroma] ?? const <String>{};
     final skins = ref == null
         ? const <OwnedSkin>[]
-        : skinsForWeapon(levels, chromas, ref, weaponUuid);
-    final loadout = remote ? context.watch<LoadoutProvider>() : null;
-    final equipped = loadout?.equipped(weaponUuid);
+        : weaponUuid != null
+            ? skinsForWeapon(levels, chromas, ref, weaponUuid)
+            : ([
+                for (final g in groupOwnedSkins(levels, chromas, ref))
+                  ...g.skins,
+              ]..sort((a, b) => a.name.compareTo(b.name)));
+    final loadout =
+        remote && weaponUuid != null ? context.watch<LoadoutProvider>() : null;
+    final equipped = weaponUuid == null ? null : loadout?.equipped(weaponUuid);
+    final catalog = context.watch<CatalogProvider?>();
+    final prices = context.watch<OfferPriceProvider?>();
+    SkinInfo? info(OwnedSkin s) => catalog?.skinById(s.skinUuid);
+    int vpOf(OwnedSkin s) => switch (info(s)) {
+          final i? => skinValue(i, prices?.priceOf(i)).vp,
+          null => 0,
+        };
+    int rankOf(OwnedSkin s) => info(s)?.tier.index ?? -1;
+    final tiers = [
+      for (final t in Tier.values.reversed)
+        if (skins.any((s) => info(s)?.tier == t)) t,
+    ];
+    final q = _query.toLowerCase().replaceAll(' ', '');
+    final shown = [
+      for (final s in skins)
+        if ((_tier == null || info(s)?.tier == _tier) &&
+            s.name.toLowerCase().replaceAll(' ', '').contains(q))
+          s,
+    ];
+    // skins 已依名稱排序；同稀有度／同價值時維持名稱順序。
+    if (_sort != _SkinSort.name) {
+      final key = _sort == _SkinSort.rarity ? rankOf : vpOf;
+      shown.sort((a, b) {
+        final c = key(b).compareTo(key(a));
+        return c != 0 ? c : a.name.compareTo(b.name);
+      });
+    }
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.weaponName}・${skins.length} 款')),
+      appBar: AppBar(title: Text('${widget.weaponName}・${shown.length} 款')),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -520,25 +643,72 @@ class _WeaponSkinsPageState extends State<WeaponSkinsPage> {
                     ),
                   ],
                 )
-              : ResponsiveGridView.builder(
-                  minTileWidth: 220,
-                  childAspectRatio: 1.1,
-                  // 固定高度：等級、炫彩、影片、裝備列都放得下，圖不會被擠扁。
-                  mainAxisExtent: loadout == null ? 290 : 330,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: skins.length,
-                  itemBuilder: (context, i) => _SkinCard(
-                      skin: skins[i],
-                      playVideo: playVideo,
-                      equip: loadout == null || ref == null
-                          ? null
-                          : equipFor(skins[i].skinUuid, levels, chromas, ref),
-                      equipped: equipped == skins[i].skinUuid),
-                ),
+              : Column(children: [
+                  _controls(tiers),
+                  Expanded(
+                      child: ResponsiveGridView.builder(
+                    minTileWidth: 220,
+                    childAspectRatio: 1.1,
+                    // 固定高度：等級、炫彩、影片、裝備列都放得下，圖不會被擠扁。
+                    mainAxisExtent: loadout == null ? 290 : 330,
+                    padding: const EdgeInsets.all(16),
+                    itemCount: shown.length,
+                    itemBuilder: (context, i) => _SkinCard(
+                        // 排序或篩選後，卡片的等級／炫彩選擇要跟著造型走。
+                        key: ValueKey('skin-${shown[i].skinUuid}'),
+                        skin: shown[i],
+                        playVideo: playVideo,
+                        equip: loadout == null || ref == null
+                            ? null
+                            : equipFor(shown[i].skinUuid, levels, chromas, ref),
+                        equipped: equipped == shown[i].skinUuid),
+                  )),
+                ]),
         ),
       ),
     );
   }
+
+  Widget _controls(List<Tier> tiers) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.weaponUuid == null) ...[
+              TextField(
+                key: const ValueKey('skin-search'),
+                decoration: const InputDecoration(
+                    hintText: '搜尋造型', prefixIcon: Icon(Icons.search)),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                DropdownButton<_SkinSort>(
+                  key: const ValueKey('skin-sort'),
+                  value: _sort,
+                  items: [
+                    for (final s in _SkinSort.values)
+                      DropdownMenuItem(value: s, child: Text('依${s.label}')),
+                  ],
+                  onChanged: (s) => setState(() => _sort = s ?? _sort),
+                ),
+                for (final t in tiers)
+                  FilterChip(
+                    key: ValueKey('filter-${t.devName}'),
+                    label: Text(t.label),
+                    selected: _tier == t,
+                    onSelected: (on) => setState(() => _tier = on ? t : null),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
 }
 
 class _SkinCard extends StatefulWidget {
@@ -548,7 +718,8 @@ class _SkinCard extends StatefulWidget {
   final bool equipped;
 
   const _SkinCard(
-      {required this.skin,
+      {super.key,
+      required this.skin,
       required this.playVideo,
       this.equip,
       this.equipped = false});

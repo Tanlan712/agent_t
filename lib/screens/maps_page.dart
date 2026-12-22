@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/web_bold.dart';
 
 import '../models/game_data.dart';
 import '../shell/app_shell.dart';
@@ -143,11 +144,11 @@ class _MapsPageState extends State<MapsPage> {
                   children: [
                     Text(
                       displayName,
-                      style: const TextStyle(
+                      style: webSafeBold(const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
-                      ),
+                      )),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),

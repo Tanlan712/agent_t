@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/web_bold.dart';
 
 import '../models/game_data.dart';
 import '../shell/app_shell.dart';
@@ -52,7 +53,7 @@ class _AgentsPageState extends State<AgentsPage> {
   Widget build(BuildContext context) {
     return AppShell(
       currentRoute: '/agents',
-      title: '角色',
+      title: '特務',
       child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -148,10 +149,11 @@ class _AgentsPageState extends State<AgentsPage> {
                 children: [
                   Text(
                     displayName,
-                    style: const TextStyle(
+                    style: webSafeBold(TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                    ),
+                      color: AppColors.text,
+                    )),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -18,15 +18,14 @@ const wishlistEnabled = false;
 /// 側邊導覽的項目；導覽列與抽屜共用。
 const List<NavItem> navItems = [
   NavItem('/', '我的商店', Icons.storefront, NavGroup.shop),
-  if (wishlistEnabled)
-    NavItem('/wishlist', '願望清單', Icons.star, NavGroup.shop),
+  if (wishlistEnabled) NavItem('/wishlist', '願望清單', Icons.star, NavGroup.shop),
   NavItem('/matches', '對戰紀錄', Icons.history, NavGroup.shop),
   NavItem('/live', '即時對局', Icons.sensors, NavGroup.shop),
   NavItem('/players', '遇過的玩家', Icons.people_outline, NavGroup.shop),
   NavItem('/collection', '我的收藏', Icons.collections_bookmark, NavGroup.shop),
   NavItem('/wallet', '錢包紀錄', Icons.account_balance_wallet, NavGroup.shop),
   NavItem('/progress', '通行證與任務', Icons.military_tech, NavGroup.shop),
-  NavItem('/agents', '角色', Icons.person, NavGroup.database),
+  NavItem('/agents', '特務', Icons.person, NavGroup.database),
   NavItem('/weapons', '武器', Icons.track_changes, NavGroup.database),
   NavItem('/maps', '地圖', Icons.map, NavGroup.database),
   NavItem('/bundles', '組合包', Icons.card_giftcard, NavGroup.database),

@@ -258,6 +258,7 @@
     `adsStats{zoomMultiplier, fireRate, runSpeedMultiplier, burstCount, firstBulletAccuracy}`；`damageRanges[]{rangeStartMeters, rangeEndMeters, headDamage, bodyDamage, legDamage}`。
   - `skins[]{uuid, displayName, themeUuid, contentTierUuid, displayIcon, levels[]{uuid, displayName, displayIcon, streamedVideo}, chromas[]{uuid, displayName, displayIcon, fullRender, swatch, streamedVideo}}`。
   - `/v1/themes`：`{uuid, displayName, displayIcon, storeFeaturedImage}`。`/v1/bundles` 沒有內含項目；以「組合包 `displayName` = 主題 `displayName`」配對 `skins[].themeUuid`，實測 328 個組合包有 290 個配得到。
+- `/v1/bundles` 的 `assetPath` 🧩（2026-12-22 讀過公開回應，不是正式的 API 約定）：遊戲資源路徑，例如 `…StorefrontItem_Afterglow3_ThemeBundle_DataAsset`。組合包列表只在同名時讀 `ThemeBundle` 前的數字當期數（沒有數字視為 1）；期數相同或讀不出來時照清單順序編號（`lib/logic/bundle_labels.dart`）。
   - `/v1/maps`：`{uuid, displayName, displayIcon（小地圖，27 張中 9 張為 null）, splash, coordinates, tacticalDescription, xMultiplier, yMultiplier, xScalarToAdd, yScalarToAdd, callouts[]{regionName, superRegionName, location{x, y, z}}}`；
     小地圖位置 `u = location.y × xMultiplier + xScalarToAdd`、`v = location.x × yMultiplier + yScalarToAdd`。
     🧩 2026-10-23 起：對戰紀錄的擊殺熱區圖用 `displayIcon` 與這 4 個係數（存在對戰參考資料快取 `match_reference_v3`）；武器統計用 `/v1/weapons` 的 `displayName`、`killStreamIcon`。
