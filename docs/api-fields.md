@@ -69,7 +69,7 @@
 - 頂層：`matchInfo, players, bots, coaches, teams, roundResults, matchMvp, hasTempValues, kills`
   - `matchMvp`：全場 MVP 的 puuid 🧩。實測 20 場都等於表現分數最高的人。
 - `matchInfo`：`matchId, mapId, gamePodId, gameLoopZone, gameServerAddress, gameVersion, gameLengthMillis, gameStartMillis, provisioningFlowID, isCompleted, isEarlyCompletion, customGameName, forcePostProcessing, queueID, gameMode, isRanked, isMatchSampled, seasonId, completionState, platformType, premierMatchInfo, partyRRPenalties, shouldMatchDisablePenalties, newMapLossReductionModifier, isReplayRecorded`
-  - 🧩 使用中：`matchId, mapId, queueID, gameLengthMillis, gameStartMillis, isRanked, seasonId`
+  - 🧩 使用中：`matchId, mapId, queueID, gameMode, gameLengthMillis, gameStartMillis, isRanked, seasonId`
 - `teams[]`：`teamId, won, roundsWon, roundsPlayed, mvp`（mvp 是隊伍 MVP 的 puuid）🧩
 - `players[]`：
   - 基本：`subject, gameName, tagLine, platformInfo{platformType, platformOS, platformOSVersion, platformChipset, platformDevice}, teamId, partyId, characterId, competitiveTier, isObserver, playerCard, playerTitle, accountLevel, sessionPlaytimeMinutes, roundDamage[], participationPeriods[]`

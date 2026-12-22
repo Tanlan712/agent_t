@@ -345,12 +345,18 @@ String xpDayKey(DateTime t) =>
     '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
 
 /// 由每天最後一次看到的累積經驗算出每天拿到的經驗（新到舊，最多 [days] 天）。
-/// 第一天沒有前一天可比，不列出。
+/// 第一天沒有前一天可比，不列出；前一筆紀錄不是前一天（中間好幾天沒打開）時
+/// 無法分出是哪天拿的，也不列出。
 List<(String day, int gained)> dailyXpGains(Map<String, int> totals,
     {int days = 7}) {
   final keys = totals.keys.toList()..sort();
   final out = <(String, int)>[];
   for (var i = keys.length - 1; i > 0 && out.length < days; i--) {
+    final day = DateTime.parse('${keys[i]}T00:00:00Z');
+    if (day.difference(DateTime.parse('${keys[i - 1]}T00:00:00Z')).inDays !=
+        1) {
+      continue;
+    }
     final gained = totals[keys[i]]! - totals[keys[i - 1]]!;
     out.add((keys[i], gained < 0 ? 0 : gained));
   }

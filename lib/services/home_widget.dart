@@ -35,8 +35,9 @@ class HomeWidgetSync {
   Future<void> push(CurrentShop shop, String? Function(String) nameOf,
       {DateTime Function() now = DateTime.now}) async {
     if (!supported) return;
-    final data = homeWidgetData(shop, nameOf, now());
-    if (data == null) return;
+    // 沒有每日商店（例如切到還沒同步的帳號）送空的內容，不留著前一個帳號的商店。
+    final data =
+        homeWidgetData(shop, nameOf, now()) ?? const {'lines': <Object>[]};
     final json = jsonEncode(data);
     if (json == _last) return;
     _last = json;

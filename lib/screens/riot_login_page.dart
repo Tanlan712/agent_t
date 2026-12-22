@@ -16,6 +16,9 @@ import 'riot_web_login_page.dart';
 /// 或在 Android 上把跳轉頁「分享」給本 App（[takeShared]）。
 /// Android／iOS App 另外提供內嵌登入，登入完成後自動帶回跳轉網址。
 class RiotLoginPage extends StatefulWidget {
+  static const sharedConfirmTitle = '收到分享的登入資訊';
+  static const sharedConfirmWarning = '不是你自己分享的請按「取消」';
+
   static const sharedBadMessage =
       '分享的網址找不到登入資訊，請在登入後跳到的 playvalorant.com 頁面按「分享」';
 
@@ -43,6 +46,10 @@ class _RiotLoginPageState extends State<RiotLoginPage> {
   final _controller = TextEditingController();
   String? _error;
 
+  /// 分享進來、等使用者確認的跳轉網址：別的 App 或網站也能分享東西過來，
+  /// 不能收到就直接登入（登入 CSRF）。
+  String? _shared;
+
   /// 已登入時按了「新增其他帳號」：顯示登入方式。
   bool _adding = false;
   late String _shard = context.read<SettingsProvider>().settings.loginShard;
@@ -68,8 +75,18 @@ class _RiotLoginPageState extends State<RiotLoginPage> {
       setState(() => _error = RiotLoginPage.sharedBadMessage);
       return;
     }
+    setState(() => _shared = url);
+  }
+
+  Future<void> _confirmShared() async {
+    final url = _shared!;
+    // 登入失敗時網址留在輸入框，可以改區域後再按「完成登入」。
     _controller.text = url;
-    await _submit();
+    setState(() {
+      _shared = null;
+      _adding = true;
+    });
+    await _loginWith(url);
   }
 
   @override
@@ -152,6 +169,35 @@ class _RiotLoginPageState extends State<RiotLoginPage> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (_shared != null) ...[
+                PanelCard(
+                  key: const ValueKey('shared-confirm'),
+                  accent: AppColors.warn,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(RiotLoginPage.sharedConfirmTitle),
+                      const SizedBox(height: 4),
+                      const Text(RiotLoginPage.sharedConfirmWarning),
+                      const SizedBox(height: 12),
+                      Wrap(spacing: 12, runSpacing: 8, children: [
+                        FilledButton(
+                          key: const ValueKey('shared-login'),
+                          onPressed: riot.isBusy ? null : _confirmShared,
+                          child: const Text('登入'),
+                        ),
+                        OutlinedButton(
+                          key: const ValueKey('shared-cancel'),
+                          onPressed: () => setState(() => _shared = null),
+                          child: const Text('取消'),
+                        ),
+                      ]),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               if (riot.accounts.length > 1 ||
                   (riot.accounts.isNotEmpty && !riot.isLoggedIn)) ...[
                 AccountList(inApp: inApp),

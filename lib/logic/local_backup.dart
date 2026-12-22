@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/prefs_json.dart';
+
 /// 本機資料備份（規格 docs/superpowers/specs/2026-11-01-five-features-design.md §4）：
 /// 把只存在這台裝置的紀錄與設定匯出成一個 JSON 檔，之後在同一台或另一台裝置還原。
 /// **不含** token、Riot 登入 cookie（ssid）、帳號清單與快取（AGENTS.md 第 4 節）。
@@ -160,6 +162,8 @@ String _withoutRemoteConsent(String settingsJson) {
 /// 把備份寫回本機：備份裡有的 key 覆蓋，沒有的保留原樣。回傳寫入的筆數。
 Future<int> restoreBackup(
     SharedPreferences prefs, BackupContents contents) async {
+  // 各 provider 記憶體裡還是舊資料：從現在起到重新開啟為止不再寫回。
+  freezePrefsWrites(prefs);
   var n = 0;
   for (final e in contents.values.entries) {
     final k = e.key;

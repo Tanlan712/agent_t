@@ -39,7 +39,7 @@ class TodaySummary {
   double get kd => deaths == 0 ? kills.toDouble() : kills / deaths;
 
   int get avgAcs {
-    final withAcs = games.where((g) => g.acs > 0).toList();
+    final withAcs = games.where((g) => g.roundBased && g.acs > 0).toList();
     if (withAcs.isEmpty) return 0;
     return (withAcs.fold(0, (s, g) => s + g.acs) / withAcs.length).round();
   }

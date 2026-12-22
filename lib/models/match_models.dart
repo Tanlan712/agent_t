@@ -5,6 +5,11 @@ import 'match_rounds.dart';
 
 export 'match_rounds.dart';
 
+const _noRoundQueues = {'deathmatch', 'hurm', 'ggteam', 'snowball'};
+
+/// 有回合制的模式才能算 ACS／ADR、Ace 與殘局；死鬥類整場只算一「回合」，數字沒有意義。
+bool isRoundQueue(String queueId) => !_noRoundQueues.contains(queueId);
+
 class MatchRef {
   final String matchId;
   final DateTime startTime;
@@ -115,6 +120,12 @@ class MatchSummary {
   final int acs;
   final int? rrChange;
 
+  /// 由 gameMode 判斷出沒有回合（自訂對戰的死鬥等，queueId 是空字串）。
+  final bool noRounds;
+
+  /// 這場的 ACS／ADR／Ace／殘局能不能算進統計。
+  bool get roundBased => !noRounds && isRoundQueue(queueId);
+
   const MatchSummary({
     required this.matchId,
     required this.startTime,
@@ -134,6 +145,7 @@ class MatchSummary {
     required this.assists,
     this.acs = 0,
     this.rrChange,
+    this.noRounds = false,
   });
 
   /// 同一場、換上 RR 變化（RR 比對戰詳情晚讀到時用）。
@@ -156,6 +168,7 @@ class MatchSummary {
         assists: assists,
         acs: acs,
         rrChange: rr,
+        noRounds: noRounds,
       );
 }
 

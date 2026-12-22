@@ -130,6 +130,16 @@ class _BackupCardState extends State<BackupCard> {
     final pwa = context.read<PwaController?>();
     final n = await restoreBackup(prefs, contents);
     if (!mounted) return;
+    // iOS 會忽略 SystemNavigator.pop：停在無法關掉的畫面，請使用者自己關閉 App。
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        useSafeArea: false,
+        builder: (context) => const _ReopenScreen(),
+      );
+      return;
+    }
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -210,4 +220,27 @@ class _BackupCardState extends State<BackupCard> {
       ),
     );
   }
+}
+
+/// 還原後的阻擋畫面（iOS）：不能返回也沒有按鈕。
+class _ReopenScreen extends StatelessWidget {
+  const _ReopenScreen();
+
+  @override
+  Widget build(BuildContext context) => const PopScope(
+        canPop: false,
+        child: Dialog.fullscreen(
+          key: ValueKey('backup-reopen'),
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: Text(
+                '已還原。\n請從 App 切換器關閉 App，再重新開啟。',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18),
+              ),
+            ),
+          ),
+        ),
+      );
 }

@@ -82,7 +82,7 @@ async function networkFirst(request) {
     const response = request.mode === 'navigate'
       ? await fetch(request)
       : await fetch(key, { cache: 'no-cache', credentials: 'same-origin' });
-    if (response.ok && !response.redirected) await cache.put(key, response.clone());
+    if (response.ok && !response.redirected) await store(cache, key, response.clone());
     return response;
   } catch (error) {
     const cached = await cache.match(key, { ignoreSearch: true });
@@ -103,10 +103,19 @@ async function cacheFirst(request, cacheName, limit) {
   const response = await fetch(request);
   // 只存成功、可讀的回應（opaque 回應的大小未知，會佔用大量配額）。
   if (response.ok && response.type !== 'opaque') {
-    await cache.put(request, response.clone());
-    if (limit > 0) await trim(cache, limit);
+    await store(cache, request, response.clone(), limit);
   }
   return response;
+}
+
+// 寫入快取失敗（例如配額已滿）不影響已經拿到的網路回應。
+async function store(cache, key, response, limit = 0) {
+  try {
+    await cache.put(key, response);
+    if (limit > 0) await trim(cache, limit);
+  } catch (_) {
+    // 這次不快取就好。
+  }
 }
 
 // 超過上限時從最早存入的開始刪。

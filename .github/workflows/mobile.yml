@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: mobile-${{ github.ref }}
-  cancel-in-progress: true
+  # 只取消同一個 PR 的舊建置；master 的發布不中途取消。
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   apk:
@@ -100,7 +101,8 @@ jobs:
           path: Agent-T-unsigned.ipa
 
   release:
-    if: github.event_name != 'pull_request'
+    # 只從 master 發布（workflow_dispatch 可以選其他分支，那種只建置）。
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     needs: [apk, ipa]
     runs-on: ubuntu-latest
     steps:
@@ -121,16 +123,18 @@ jobs:
             Agent-T-unsigned.ipa
           make_latest: true
 
-      # 只保留最新一版：刪掉其他 app-v* release，連同它們的 tag。
+      # 只保留最新一版：刪掉編號比這次小的 app-v* release，連同它們的 tag
+      # （重跑舊的 run 時不會刪掉較新的版本）。
       - name: Remove older releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          CURRENT: app-v${{ github.run_number }}
+          CURRENT: ${{ github.run_number }}
         run: |
           gh release list --limit 1000 --json tagName --jq '.[].tagName' \
-            | grep '^app-v' | grep -vx "$CURRENT" \
+            | grep -E '^app-v[0-9]+$' \
             | while read -r tag; do
+                [ "${tag#app-v}" -lt "$CURRENT" ] || continue
                 echo "刪除 $tag"
                 gh release delete "$tag" --yes --cleanup-tag
               done

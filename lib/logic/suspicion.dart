@@ -1,3 +1,4 @@
+import '../models/match_models.dart';
 import '../providers/recent_form_loader.dart' show FormGame;
 
 /// 小號／代打推測的門檻（使用者決定，AGENTS.md 第 2 節）。只是推測，可能誤判。
@@ -176,8 +177,18 @@ class Suspicion {
   }
 }
 
-int _avg(Iterable<FormGame> g) =>
-    (g.fold<int>(0, (s, x) => s + x.acs) / g.length).round();
+/// ACS 只看回合制場次（死鬥整場算一回合，ACS 會是幾千）。
+List<FormGame> _roundGames(Iterable<FormGame> g) => [
+      for (final x in g)
+        if (isRoundQueue(x.queueId)) x
+    ];
+
+/// 回合制場次的平均 ACS；沒有時為 null。
+int? _avg(Iterable<FormGame> g) {
+  final r = _roundGames(g);
+  if (r.isEmpty) return null;
+  return (r.fold<int>(0, (s, x) => s + x.acs) / r.length).round();
+}
 
 double _kd(Iterable<FormGame> g) {
   final k = g.fold<int>(0, (s, x) => s + x.kills);
@@ -244,7 +255,9 @@ Suspicion assessAccount({
   // ── 表現強 ──
   final n = latest.length;
   final acs = _avg(latest);
-  if (acs >= rules.strongAcs) {
+  if (acs == null) {
+    // 沒有回合制場次：不看 ACS。
+  } else if (acs >= rules.strongAcs) {
     add(SignalGroup.skill, 2, '最近 $n 場平均 ACS $acs（≥ ${rules.strongAcs}）');
   } else if (acs >= rules.goodAcs) {
     add(SignalGroup.skill, 1, '最近 $n 場平均 ACS $acs（≥ ${rules.goodAcs}）');
@@ -268,16 +281,18 @@ Suspicion assessAccount({
       add(SignalGroup.skill, 1, '勝率 ${_pct(wr * 100)}（${decided.length} 場）');
     }
   }
-  final steady = latest.where((g) => g.acs >= rules.steadyAcs).length;
-  if (steady / n >= rules.steadyShare) {
-    add(SignalGroup.skill, 1, '$n 場中 $steady 場 ACS ≥ ${rules.steadyAcs}');
+  final rounds = _roundGames(latest);
+  final steady = rounds.where((g) => g.acs >= rules.steadyAcs).length;
+  if (rounds.isNotEmpty && steady / rounds.length >= rules.steadyShare) {
+    add(SignalGroup.skill, 1,
+        '${rounds.length} 場中 $steady 場 ACS ≥ ${rules.steadyAcs}');
   }
 
   // ── 前後落差（疑似換人打） ──
   var improved = false;
   if (older.length >= rules.minGames) {
     final before = _avg(older);
-    final diff = acs - before;
+    final diff = acs == null || before == null ? 0 : acs - before;
     if (diff >= rules.shiftStrongAcs) {
       improved = true;
       add(SignalGroup.shift, 2, 'ACS $before → $acs（+$diff）');
@@ -319,6 +334,7 @@ Suspicion assessAccount({
     smurf: s.accountScore >= rules.smurfMinAccount &&
         s.skillScore >= rules.smurfMinSkill,
     shift: improved &&
+        acs != null &&
         acs >= rules.shiftMinRecentAcs &&
         s.shiftScore >= rules.shiftMinScore,
     signals: signals,

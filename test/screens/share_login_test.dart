@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_t/screens/riot_login_page.dart';
 
@@ -11,13 +12,29 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('收到分享的跳轉網址時自動登入', (tester) async {
+  testWidgets('收到分享的跳轉網址時，按「登入」確認後才登入', (tester) async {
     final h = await Harness.create(tester);
     await tester.pumpWidget(h.wrap(
-        home: RiotLoginPage(takeShared: () async => 'VALORANT\n$fakeRedirect')));
+        home:
+            RiotLoginPage(takeShared: () async => 'VALORANT\n$fakeRedirect')));
+    await settle(tester);
+    expect(h.riot.isLoggedIn, isFalse);
+    expect(find.text(RiotLoginPage.sharedConfirmTitle), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('shared-login')));
     await settle(tester);
     expect(h.riot.isLoggedIn, isTrue);
     expect(find.text('已登入：Tester#TW1（ap）'), findsOneWidget);
+  });
+
+  testWidgets('分享登入按「取消」就不登入', (tester) async {
+    final h = await Harness.create(tester);
+    await tester.pumpWidget(
+        h.wrap(home: RiotLoginPage(takeShared: () async => fakeRedirect)));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shared-cancel')));
+    await settle(tester);
+    expect(h.riot.isLoggedIn, isFalse);
+    expect(find.byKey(const ValueKey('shared-confirm')), findsNothing);
   });
 
   testWidgets('分享的內容沒有登入資訊時顯示提示、不登入', (tester) async {

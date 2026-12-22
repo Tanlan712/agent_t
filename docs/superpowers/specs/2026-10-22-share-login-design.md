@@ -3,7 +3,7 @@
 使用者核准（2026-10-22，選項 B）。不新增 Riot 端點，token 的保存方式不變（AGENTS.md 第 4 節）。
 
 ## 目標
-手機上不用再「複製網址列 → 切回本站 → 貼上 → 按完成登入」：在 playvalorant.com 跳轉頁按瀏覽器的「分享」，選這個 App，就直接登入。
+手機上不用再「複製網址列 → 切回本站 → 貼上 → 按完成登入」：在 playvalorant.com 跳轉頁按瀏覽器的「分享」，選這個 App，就帶回登入頁，按「登入」確認後完成登入。
 只支援把本站安裝成 App（PWA）的 Android Chrome／Edge；iOS Safari 不支援 Web Share Target，維持手動貼上。
 
 ## 1. manifest（`web/manifest.json`）
@@ -22,7 +22,7 @@
 
 ## 3. 登入頁
 - `RiotLoginPage` 開啟時呼叫一次 `takeSharedLogin()`（Web 以 `dart:js_interop` 呼叫上面的函式，其他平台回傳 null；可由建構子注入，方便測試）。
-- 取得文字時：用 `findRiotRedirect` 找出含 `access_token=` 的那段網址，填入輸入框並自動執行「完成登入」；錯誤沿用現有訊息。
+- 取得文字時：用 `findRiotRedirect` 找出含 `access_token=` 的那段網址，顯示確認卡，使用者按「登入」後才登入（2026-12-22：別的 App 或網站也能分享東西過來，不可自動登入）；錯誤沿用現有訊息。
 - 找不到登入資訊時顯示「分享的網址找不到登入資訊……」。
 - 頁面加一行說明：Android 安裝成 App 後，可在跳轉頁按「分享」選本 App 直接登入。
 
@@ -35,6 +35,6 @@
 
 ## 測試
 - `findRiotRedirect`：只有網址、標題＋網址、多行文字、沒有 token、空字串。
-- 登入頁：注入的分享文字有效時自動登入並顯示帳號；無效時顯示錯誤、不登入；沒有分享文字時不做任何事、只呼叫一次。
+- 登入頁：注入的分享文字有效時顯示確認卡，按「登入」後登入並顯示帳號、按「取消」不登入；無效時顯示錯誤、不登入；沒有分享文字時不做任何事、只呼叫一次。
 - 設定檔：manifest 的 `share_target` 是 POST、`action` 與 service worker 攔截的路徑一致；`flutter_bootstrap.js` 不註冊 `flutter_service_worker.js`；
   service worker 不呼叫 `fetch(`（不把資料往外送）。

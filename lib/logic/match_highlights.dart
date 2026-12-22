@@ -37,7 +37,7 @@ class PlayerHighlights {
 PlayerHighlights matchHighlights(MatchDetail d, String puuid) {
   final teamOf = d.teamOf;
   final myTeam = teamOf[puuid];
-  if (myTeam == null) return const PlayerHighlights();
+  if (myTeam == null || !d.summary.roundBased) return const PlayerHighlights();
   var aces = 0, fours = 0, threes = 0;
   final clutches = <int, int>{};
   final byRound = <int, List<KillEvent>>{};
