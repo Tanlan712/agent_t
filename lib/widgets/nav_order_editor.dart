@@ -5,6 +5,7 @@ import '../providers/settings_provider.dart';
 import '../shell/nav_items.dart';
 import '../theme/app_theme.dart';
 import 'hud/hud.dart';
+import '../theme/web_bold.dart';
 
 /// 設定頁「選單順序」：在同一組內拖曳或上移／下移，所有風格的導覽都套用同一份順序。
 class NavOrderEditor extends StatelessWidget {
@@ -42,9 +43,12 @@ class NavOrderEditor extends StatelessWidget {
           Row(children: [
             Icon(Icons.reorder, color: AppColors.primary, size: 20),
             const SizedBox(width: 8),
-            const Expanded(
+            Expanded(
               child: Text('選單順序',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  style: webSafeBold(TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.text))),
             ),
             TextButton(
               key: const ValueKey('order-reset'),

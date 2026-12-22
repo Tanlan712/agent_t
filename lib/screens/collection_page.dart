@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/font_change_rekey.dart';
 import '../logic/database_logic.dart' show groupByWeaponCategory;
 import '../logic/collection_value.dart';
 import '../logic/equipped_view.dart';
@@ -28,6 +29,7 @@ import '../widgets/hud/hud.dart';
 import '../widgets/skin_tile.dart' show SkinIcon;
 import '../widgets/skin_viewer.dart';
 import 'details/agent_level_page.dart';
+import '../theme/web_bold.dart';
 
 /// 我的收藏：只顯示登入者自己擁有的物品（只讀 GET，AGENTS.md 第 3 節）。
 class CollectionPage extends StatefulWidget {
@@ -121,6 +123,17 @@ class _CollectionPageState extends State<CollectionPage> {
     final cards = items(ItemTypes.playerCard, ref.cards);
     final titles = items(ItemTypes.title, ref.titles);
     final skinCount = skins.fold<int>(0, (a, g) => a + g.skins.length);
+    // 造型只分組一次，再依槍枝分堆（不要每把槍重新分組）。
+    final weaponOf = {
+      for (final id in of(ItemTypes.skinLevel))
+        if (ref.skinLevels[id] case final lv?) lv.skinUuid: lv.weaponUuid,
+    };
+    final skinsByWeapon = <String, List<OwnedSkin>>{};
+    for (final g in skins) {
+      for (final s in g.skins) {
+        (skinsByWeapon[weaponOf[s.skinUuid] ?? ''] ??= []).add(s);
+      }
+    }
 
     final catalog = context.watch<CatalogProvider?>();
     final prices = context.watch<OfferPriceProvider?>();
@@ -190,11 +203,7 @@ class _CollectionPageState extends State<CollectionPage> {
                         total: valueOf(skins.expand((g) => g.skins)),
                         byWeapon: {
                           for (final w in ref.weapons)
-                            w.uuid: valueOf(skinsForWeapon(
-                                of(ItemTypes.skinLevel),
-                                of(ItemTypes.skinChroma),
-                                ref,
-                                w.uuid)),
+                            w.uuid: valueOf(skinsByWeapon[w.uuid] ?? const []),
                         },
                         playVideo: widget.playVideo)),
                 tab(
@@ -337,7 +346,8 @@ class _LoadoutTab extends StatelessWidget {
                 Expanded(
                   child: Text(it.name,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                      style: webSafeBold(TextStyle(
+                          fontWeight: FontWeight.w600, color: AppColors.text))),
                 ),
               ]),
             ),
@@ -356,7 +366,8 @@ class _LoadoutTab extends StatelessWidget {
             Text(w.skinName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+                style: webSafeBold(TextStyle(
+                    fontWeight: FontWeight.w600, color: AppColors.text))),
             Text(
                 w.buddy == null
                     ? w.weapon.name
@@ -519,7 +530,8 @@ class _WeaponGrid extends StatelessWidget {
               Expanded(
                 child: Text(w.name,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                    style: webSafeBold(TextStyle(
+                        fontWeight: FontWeight.w600, color: AppColors.text))),
               ),
               Text(loading ? '讀取中…' : '擁有 ${w.ownedCount} 款',
                   style: TextStyle(
@@ -646,23 +658,27 @@ class _WeaponSkinsPageState extends State<WeaponSkinsPage> {
               : Column(children: [
                   _controls(tiers),
                   Expanded(
-                      child: ResponsiveGridView.builder(
-                    minTileWidth: 220,
-                    childAspectRatio: 1.1,
-                    // 固定高度：等級、炫彩、影片、裝備列都放得下，圖不會被擠扁。
-                    mainAxisExtent: loadout == null ? 290 : 330,
-                    padding: const EdgeInsets.all(16),
-                    itemCount: shown.length,
-                    itemBuilder: (context, i) => _SkinCard(
-                        // 排序或篩選後，卡片的等級／炫彩選擇要跟著造型走。
-                        key: ValueKey('skin-${shown[i].skinUuid}'),
-                        skin: shown[i],
-                        playVideo: playVideo,
-                        equip: loadout == null || ref == null
-                            ? null
-                            : equipFor(shown[i].skinUuid, levels, chromas, ref),
-                        equipped: equipped == shown[i].skinUuid),
-                  )),
+                      child: shown.isEmpty
+                          ? const EmptyState(
+                              icon: Icons.search_off, title: '找不到符合的造型')
+                          : ResponsiveGridView.builder(
+                              minTileWidth: 220,
+                              childAspectRatio: 1.1,
+                              // 固定高度：等級、炫彩、影片、裝備列都放得下，圖不會被擠扁。
+                              mainAxisExtent: loadout == null ? 290 : 330,
+                              padding: const EdgeInsets.all(16),
+                              itemCount: shown.length,
+                              itemBuilder: (context, i) => _SkinCard(
+                                  // 排序或篩選後，卡片的等級／炫彩選擇要跟著造型走。
+                                  key: ValueKey('skin-${shown[i].skinUuid}'),
+                                  skin: shown[i],
+                                  playVideo: playVideo,
+                                  equip: loadout == null || ref == null
+                                      ? null
+                                      : equipFor(shown[i].skinUuid, levels,
+                                          chromas, ref),
+                                  equipped: equipped == shown[i].skinUuid),
+                            )),
                 ]),
         ),
       ),
@@ -683,7 +699,8 @@ class _WeaponSkinsPageState extends State<WeaponSkinsPage> {
               ),
               const SizedBox(height: 8),
             ],
-            Wrap(
+            FontChangeRekey(
+                child: Wrap(
               spacing: 8,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -705,7 +722,7 @@ class _WeaponSkinsPageState extends State<WeaponSkinsPage> {
                     onSelected: (on) => setState(() => _tier = on ? t : null),
                   ),
               ],
-            ),
+            )),
           ],
         ),
       );
@@ -798,7 +815,8 @@ class _SkinCardState extends State<_SkinCard> {
           Text(skin.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+              style: webSafeBold(TextStyle(
+                  fontWeight: FontWeight.w600, color: AppColors.text))),
           // 等級與色票可換行：窄格（例如 1024 寬三欄）時不會 overflow。
           if (levels.length > 1) ...[
             const SizedBox(height: 6),
@@ -922,8 +940,9 @@ class _AgentsTab extends StatelessWidget {
                         Expanded(
                           child: Text(a.name,
                               overflow: TextOverflow.ellipsis,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600)),
+                              style: webSafeBold(TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.text))),
                         ),
                         if (a.isBase)
                           StatusChip(label: '初始', color: AppColors.info),
@@ -943,8 +962,10 @@ class _AgentsTab extends StatelessWidget {
                                 TextStyle(color: AppColors.muted, fontSize: 12))
                       else ...[
                         Text('等級 ${lv.reached} / ${lv.total}',
-                            style: AppText.tabular(const TextStyle(
-                                fontSize: 12, fontWeight: FontWeight.w600))),
+                            style: AppText.tabular(webSafeBold(TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.text)))),
                         const SizedBox(height: 4),
                         ClipRRect(
                           borderRadius: AppRadius.box(3),

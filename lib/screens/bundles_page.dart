@@ -9,6 +9,7 @@ import '../theme/web_bold.dart';
 import '../widgets/hud/hud.dart';
 import '../widgets/skin_viewer.dart';
 import 'package:agent_t/services/valorant_api_service.dart';
+import '../widgets/decode_size.dart';
 
 class BundlesPage extends StatefulWidget {
   /// 測試時注入。
@@ -147,11 +148,12 @@ class _BundlesPageState extends State<BundlesPage> {
           fit: StackFit.expand,
           children: [
             if (displayIcon != null)
-              Image.network(
-                displayIcon,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => placeholder,
-              )
+              DecodeSize(
+                  coverAspect: 2.5,
+                  builder: (cacheWidth) => Image.network(displayIcon,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => placeholder,
+                      cacheWidth: cacheWidth))
             else
               placeholder,
             DecoratedBox(

@@ -14,6 +14,7 @@ import '../widgets/recent_form_cell.dart';
 import '../widgets/skin_tile.dart' show SkinIcon;
 import 'match_history_page.dart'
     show MvpChip, formatMatchTime, resultColor, resultLabel;
+import '../theme/web_bold.dart';
 
 /// 單場兩隊計分板；打開後在背景載入每位玩家的最近 5 場。
 class MatchDetailPage extends StatefulWidget {
@@ -157,9 +158,9 @@ class _DetailBody extends StatelessWidget {
                         Text(queueName(s.queueId)),
                         Text(
                             '${resultLabel(s.won)}  ${s.myScore} : ${s.enemyScore}',
-                            style: TextStyle(
+                            style: webSafeBold(TextStyle(
                                 color: resultColor(s.won),
-                                fontWeight: FontWeight.bold)),
+                                fontWeight: FontWeight.bold))),
                         Text('${(s.durationMs / 60000).round()} 分鐘',
                             style: TextStyle(color: AppColors.muted)),
                         Text(formatMatchTime(s.startTime),
@@ -194,10 +195,12 @@ class _DetailBody extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text('這場的武器',
-                              style: Theme.of(context)
+                              style: webSafeBold(Theme.of(context)
                                   .textTheme
-                                  .titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600)),
+                                  .titleMedium!
+                                  .copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.text))),
                           const SizedBox(height: 12),
                           WeaponStatsTable(stats: weapons, ref: ref),
                         ],
@@ -307,8 +310,8 @@ class _TeamTable extends StatelessWidget {
             ),
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
             child: Text('${mine ? '我方' : '敵方'}・$result',
-                style: TextStyle(
-                    color: resultColor(won), fontWeight: FontWeight.bold)),
+                style: webSafeBold(TextStyle(
+                    color: resultColor(won), fontWeight: FontWeight.bold))),
           ),
           LayoutBuilder(
             builder: (context, c) => c.maxWidth < compactScoreboardWidth
@@ -505,20 +508,22 @@ class _TeamTable extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            [
-                              'ACS ${p.acs}',
-                              'K/D ${p.kd.toStringAsFixed(2)}',
-                              if (p.headshotPercent != null)
-                                '爆頭 ${p.headshotPercent!.round()}%',
-                              if (p.rating != null) '表現 ${p.rating!.round()}',
-                              // 等級最不重要，放最後：放不下時先被省略。
-                              'Lv ${p.accountLevel}',
-                            ].join(' · '),
+                          // 放不下時整組換行，不把數字截一半。
+                          Wrap(
                             key: ValueKey('compact-stats-${p.puuid}'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.tabular(muted),
+                            spacing: 8,
+                            runSpacing: 2,
+                            children: [
+                              for (final stat in [
+                                'ACS ${p.acs}',
+                                'K/D ${p.kd.toStringAsFixed(2)}',
+                                if (p.headshotPercent != null)
+                                  '爆頭 ${p.headshotPercent!.round()}%',
+                                if (p.rating != null) '表現 ${p.rating!.round()}',
+                                'Lv ${p.accountLevel}',
+                              ])
+                                Text(stat, style: AppText.tabular(muted)),
+                            ],
                           ),
                           const SizedBox(height: 4),
                           // 最近 5 場較寬：放不下時等比例縮小，不 overflow。

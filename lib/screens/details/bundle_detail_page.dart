@@ -9,6 +9,7 @@ import '../../widgets/hud/hud.dart';
 import '../../widgets/skin_tile.dart' show SkinIcon;
 import '../../widgets/skin_viewer.dart';
 import 'detail_scaffold.dart';
+import '../../theme/web_bold.dart';
 
 /// 組合包配對造型用的資料：所有主題與所有造型。
 class BundleCatalog {
@@ -137,8 +138,9 @@ class _BundleDetailPageState extends State<BundleDetailPage> {
                             Text(s.name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
+                                style: webSafeBold(TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.text))),
                             Text(
                                 '${s.levels.length} 個等級・${s.chromas.length} 種顏色',
                                 style: TextStyle(

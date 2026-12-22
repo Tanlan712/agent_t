@@ -15,24 +15,18 @@ class MatchReferenceApi {
       : _client = client ?? valorantApiHttp;
 
   Future<MatchReference> fetch() async {
-    final agents = await _data('/v1/agents', {'isPlayableCharacter': 'true'});
-    final maps = await _data('/v1/maps');
-    final tierSets = await _data('/v1/competitivetiers');
-    // 賽季只用來顯示名稱與判斷本幕：下載失敗時留空，不影響其他資料。
-    List<dynamic> seasons;
-    try {
-      seasons = await _data('/v1/seasons');
-    } catch (_) {
-      seasons = const [];
-    }
+    // 賽季只用來顯示名稱與判斷本幕、武器只用來顯示武器統計的名稱：
+    // 這兩個下載失敗時留空，不影響其他資料。
+    Future<List<dynamic>> optional(String path) =>
+        _data(path).then((v) => v, onError: (_) => const <dynamic>[]);
 
-    // 武器只用來顯示武器統計的名稱：下載失敗時留空。
-    List<dynamic> weapons;
-    try {
-      weapons = await _data('/v1/weapons');
-    } catch (_) {
-      weapons = const [];
-    }
+    final [agents, maps, tierSets, seasons, weapons] = await Future.wait([
+      _data('/v1/agents', {'isPlayableCharacter': 'true'}),
+      _data('/v1/maps'),
+      _data('/v1/competitivetiers'),
+      optional('/v1/seasons'),
+      optional('/v1/weapons'),
+    ]);
 
     final lastSeason = tierSets.isEmpty
         ? const <dynamic>[]

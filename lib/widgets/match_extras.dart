@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'font_change_rekey.dart';
 import '../logic/match_highlights.dart';
 import '../models/match_models.dart';
 import '../providers/match_reference_provider.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
+import '../theme/web_bold.dart';
 
 String roundEndLabel(RoundEnd e) => switch (e) {
       RoundEnd.elimination => '清光',
@@ -35,10 +37,11 @@ Widget _card(BuildContext context, String title, Widget child, {Key? key}) =>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(title,
-                style: Theme.of(context)
+                style: webSafeBold(Theme.of(context)
                     .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600)),
+                    .titleMedium!
+                    .copyWith(
+                        fontWeight: FontWeight.w600, color: AppColors.text))),
             const SizedBox(height: 12),
             child,
           ],
@@ -93,7 +96,8 @@ class HighlightChips extends StatelessWidget {
             borderRadius: AppRadius.box(16),
           ),
           child: Text('$label × $n',
-              style: TextStyle(color: color, fontWeight: FontWeight.w600)),
+              style: webSafeBold(
+                  TextStyle(color: color, fontWeight: FontWeight.w600))),
         ),
     ]);
   }
@@ -231,7 +235,8 @@ class _RoundDetail extends StatelessWidget {
       children: [
         Wrap(spacing: 16, runSpacing: 6, children: [
           Text('第 ${round.number + 1} 回合',
-              style: const TextStyle(fontWeight: FontWeight.w600)),
+              style: webSafeBold(TextStyle(
+                  fontWeight: FontWeight.w600, color: AppColors.text))),
           Text(
               round.winningTeam.isEmpty
                   ? roundEndLabel(round.end)
@@ -353,7 +358,8 @@ class _KillHeatmapState extends State<KillHeatmap> {
       widget.title,
       key: const ValueKey('kill-heatmap'),
       Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Wrap(spacing: 8, runSpacing: 8, children: [
+        FontChangeRekey(
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
           for (final (f, label) in [
             (_HeatFilter.all, '全部'),
             (_HeatFilter.kills, '擊殺 $kills'),
@@ -364,7 +370,7 @@ class _KillHeatmapState extends State<KillHeatmap> {
               selected: _filter == f,
               onSelected: (_) => setState(() => _filter = f),
             ),
-        ]),
+        ])),
         const SizedBox(height: 12),
         if (m == null)
           Text('還沒有這張地圖的小地圖資料', style: TextStyle(color: AppColors.muted))

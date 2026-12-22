@@ -115,7 +115,6 @@ class _SeenPlayersPageState extends State<SeenPlayersPage> {
     return AppShell(
       currentRoute: '/players',
       title: '遇過的玩家',
-      subtitle: seen.players.isEmpty ? null : '${seen.players.length} 位玩家',
       actions: [
         if (seen.players.isNotEmpty)
           TextButton(

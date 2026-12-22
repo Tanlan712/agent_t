@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
+import '../../theme/web_bold.dart';
 
 /// 資料庫詳細頁的共用外框：標題列＋置中、最大寬度 1080 的捲動內容。
 class DetailScaffold extends StatelessWidget {
@@ -47,8 +48,10 @@ class StatTile extends StatelessWidget {
             Text(label, style: TextStyle(color: AppColors.muted, fontSize: 12)),
             const SizedBox(height: 2),
             Text(value,
-                style: AppText.tabular(const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w600))),
+                style: AppText.tabular(webSafeBold(TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.text)))),
           ],
         ),
       );

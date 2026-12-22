@@ -83,7 +83,6 @@ void main() {
         await tester.pumpWidget(h.wrap(home: WishlistPage(now: () => now)));
         await tester.pumpAndSettle();
         expect(find.text('2475'), findsWidgets);
-        expect(find.text('2 款'), findsOneWidget);
         expect(
             find.descendant(
                 of: find.byKey(const ValueKey('wishlist-need')),
@@ -97,7 +96,6 @@ void main() {
       final h = await Harness.create(tester, wishlist: ['p']);
       await tester.pumpWidget(h.wrap(home: WishlistPage(now: () => now)));
       await tester.pumpAndSettle();
-      expect(find.text('1 款'), findsOneWidget);
       expect(find.text('VP'), findsNothing);
     });
   });

@@ -91,10 +91,10 @@ class TodaySummaryCard extends StatelessWidget {
                   Text(label,
                       style: TextStyle(color: AppColors.muted, fontSize: 12)),
                   Text(value,
-                      style: AppText.tabular(TextStyle(
+                      style: AppText.tabular(webSafeBold(TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: color))),
+                          color: color ?? AppColors.text)))),
                 ],
               ),
           ]),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../widgets/font_change_rekey.dart';
 import '../logic/shop_history.dart';
 import '../logic/skin_search.dart';
 import '../providers/catalog_provider.dart';
@@ -8,6 +9,7 @@ import '../providers/riot_provider.dart';
 import '../providers/shop_history_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hud/hud.dart';
+import '../widgets/decode_size.dart';
 
 String _date(DateTime d) {
   final l = d.toLocal();
@@ -74,6 +76,9 @@ class _ShopHistoryPageState extends State<ShopHistoryPage> {
       ),
     ];
 
+    // 清單列在捲到時才建立。
+    final rows = <Widget Function()>[];
+
     if (history.isEmpty) {
       children.add(const PanelCard(
           child: EmptyState(
@@ -88,73 +93,69 @@ class _ShopHistoryPageState extends State<ShopHistoryPage> {
           if (y == null) return -1;
           return y.compareTo(x);
         });
-      children.add(PanelCard(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: found.isEmpty
-            ? const EmptyState(icon: Icons.search_off, title: '找不到這個造型')
-            : Column(children: [
-                for (final s in found)
-                  _SkinRow(
-                      name: s.name,
-                      iconUrl: s.iconUrl,
-                      appearance: byId[s.uuid],
-                      now: now),
-              ]),
-      ));
+      if (found.isEmpty) {
+        children.add(const PanelCard(
+            child: EmptyState(icon: Icons.search_off, title: '找不到這個造型')));
+      }
+      // 每一列各自一張卡片，捲到才建立。
+      for (final skin in found) {
+        rows.add(() => _SkinRow(
+            name: skin.name,
+            iconUrl: skin.iconUrl,
+            appearance: byId[skin.uuid],
+            now: now));
+      }
     } else {
       children.add(Align(
         alignment: Alignment.centerLeft,
-        child: SegmentedButton<_View>(
+        child: FontChangeRekey(
+            child: SegmentedButton<_View>(
           segments: const [
             ButtonSegment(value: _View.days, label: Text('每天的商店')),
             ButtonSegment(value: _View.ranking, label: Text('出現次數')),
           ],
           selected: {_view},
           onSelectionChanged: (v) => setState(() => _view = v.first),
-        ),
+        )),
       ));
       if (_view == _View.days) {
         for (final d in history.days.reversed.take(120)) {
-          children.add(PanelCard(
-            key: ValueKey('shop-history-day-${d.expiresAt}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SectionHeader(
-                    title: _date(d.startsAt),
-                    trailing: Text(daysAgoLabel(d.startsAt, now),
-                        style: TextStyle(color: AppColors.muted))),
-                for (var i = 0; i < d.skins.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Row(children: [
-                      Expanded(
-                          child: Text(nameOf(d.skins[i]),
-                              overflow: TextOverflow.ellipsis)),
-                      if (i < d.prices.length)
-                        Text('${d.prices[i]} VP',
-                            style: AppText.tabular(
-                                TextStyle(color: AppColors.muted))),
-                    ]),
-                  ),
-              ],
-            ),
-          ));
+          rows.add(() => PanelCard(
+                key: ValueKey('shop-history-day-${d.expiresAt}'),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(
+                        title: _date(d.startsAt),
+                        trailing: Text(daysAgoLabel(d.startsAt, now),
+                            style: TextStyle(color: AppColors.muted))),
+                    for (var i = 0; i < d.skins.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(children: [
+                          Expanded(
+                              child: Text(nameOf(d.skins[i]),
+                                  overflow: TextOverflow.ellipsis)),
+                          if (i < d.prices.length)
+                            Text('${d.prices[i]} VP',
+                                style: AppText.tabular(
+                                    TextStyle(color: AppColors.muted))),
+                        ]),
+                      ),
+                  ],
+                ),
+              ));
         }
       } else {
         final ranked = [...appearances]
           ..sort((a, b) => b.dailyCount.compareTo(a.dailyCount));
-        children.add(PanelCard(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(children: [
-            for (final a in ranked.take(200))
-              _SkinRow(
-                  name: nameOf(a.skinUuid),
-                  iconUrl: catalog.skinById(a.skinUuid)?.iconUrl,
-                  appearance: a,
-                  now: now),
-          ]),
-        ));
+        for (final a in ranked.take(200)) {
+          rows.add(() => _SkinRow(
+              name: nameOf(a.skinUuid),
+              iconUrl: catalog.skinById(a.skinUuid)?.iconUrl,
+              appearance: a,
+              now: now));
+        }
       }
     }
 
@@ -164,15 +165,16 @@ class _ShopHistoryPageState extends State<ShopHistoryPage> {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 820),
-          child: ListView(
+          child: ListView.builder(
             key: const ValueKey('shop-history-list'),
             padding: const EdgeInsets.all(16),
-            children: [
-              for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) const SizedBox(height: 12),
-                children[i],
-              ],
-            ],
+            itemCount: children.length + rows.length,
+            itemBuilder: (context, i) => Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+              child: i < children.length
+                  ? children[i]
+                  : rows[i - children.length](),
+            ),
           ),
         ),
       ),
@@ -208,25 +210,30 @@ class _SkinRow extends StatelessWidget {
         if (a.nightCount > 0) '夜市 ${a.nightCount} 次',
       ],
     ];
-    return ListTile(
-      dense: true,
-      leading: SizedBox(
-        width: 56,
-        child: iconUrl == null
-            ? Icon(Icons.image_not_supported_outlined, color: AppColors.muted)
-            : Image.network(iconUrl!,
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => Icon(
-                    Icons.image_not_supported_outlined,
-                    color: AppColors.muted)),
+    return PanelCard(
+      padding: EdgeInsets.zero,
+      child: ListTile(
+        dense: true,
+        leading: SizedBox(
+          width: 56,
+          child: iconUrl == null
+              ? Icon(Icons.image_not_supported_outlined, color: AppColors.muted)
+              : DecodeSize(
+                  builder: (cacheWidth) => Image.network(iconUrl!,
+                      fit: BoxFit.contain,
+                      cacheWidth: cacheWidth,
+                      errorBuilder: (_, __, ___) => Icon(
+                          Icons.image_not_supported_outlined,
+                          color: AppColors.muted))),
+        ),
+        title: Text(name, overflow: TextOverflow.ellipsis),
+        subtitle: Text(parts.join(' · '),
+            style: TextStyle(color: AppColors.muted, fontSize: 12)),
+        trailing: a?.lastPrice == null
+            ? null
+            : Text('${a!.lastPrice} VP',
+                style: AppText.tabular(const TextStyle(fontSize: 13))),
       ),
-      title: Text(name, overflow: TextOverflow.ellipsis),
-      subtitle: Text(parts.join(' · '),
-          style: TextStyle(color: AppColors.muted, fontSize: 12)),
-      trailing: a?.lastPrice == null
-          ? null
-          : Text('${a!.lastPrice} VP',
-              style: AppText.tabular(const TextStyle(fontSize: 13))),
     );
   }
 }

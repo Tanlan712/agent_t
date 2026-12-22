@@ -6,6 +6,7 @@ import '../providers/match_reference_provider.dart';
 import '../providers/recent_form_loader.dart';
 import '../theme/app_theme.dart';
 import 'skin_tile.dart' show SkinIcon;
+import '../theme/web_bold.dart';
 
 /// 帳號列讀最近 20 場（含總覽），隊伍卡片讀 5 場（只用最近一場）。
 const selfStatsGames = 20;
@@ -167,8 +168,10 @@ class _Stat extends StatelessWidget {
             ],
             Flexible(
               child: Text(value,
-                  style: AppText.tabular(TextStyle(
-                      fontSize: dense ? 12 : 14, fontWeight: FontWeight.w600))),
+                  style: AppText.tabular(webSafeBold(TextStyle(
+                      fontSize: dense ? 12 : 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.text)))),
             ),
           ]),
         ],

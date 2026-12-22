@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../theme/app_fonts.dart';
 import '../../../theme/app_palette.dart';
+import '../../../theme/web_bold.dart';
 
 /// `[ … ]` 括號框（F2／F3 的區塊標題、KPI、倒數）。
 class EvaBracket extends StatelessWidget {
@@ -66,8 +67,8 @@ class EvaBracketTitle extends StatelessWidget {
           child: Text(title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                  fontSize: 17, fontWeight: FontWeight.w700, color: p.text)),
+              style: webSafeBold(TextStyle(
+                  fontSize: 17, fontWeight: FontWeight.w700, color: p.text))),
         ),
       ],
     );

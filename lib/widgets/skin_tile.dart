@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/skin_info.dart';
 import '../theme/app_theme.dart';
 import 'tier_badge.dart';
+import '../theme/web_bold.dart';
+import 'decode_size.dart';
 
 Color get wishlistGold => AppColors.wishlistGold;
 
@@ -50,12 +52,12 @@ class SkinTile extends StatelessWidget {
             if (skin != null) TierBadge(tier: skin.tier),
             if (owned)
               Text('已擁有',
-                  style: TextStyle(
-                      color: AppColors.owned, fontWeight: FontWeight.bold)),
+                  style: webSafeBold(TextStyle(
+                      color: AppColors.owned, fontWeight: FontWeight.bold))),
             if (highlighted)
               Text('★ 願望清單',
-                  style: TextStyle(
-                      color: wishlistGold, fontWeight: FontWeight.bold)),
+                  style: webSafeBold(TextStyle(
+                      color: wishlistGold, fontWeight: FontWeight.bold))),
           ],
         ),
         trailing: trailing ??
@@ -92,14 +94,25 @@ class SkinIcon extends StatelessWidget {
   final String? url;
   final BoxFit fit;
 
-  const SkinIcon({super.key, required this.url, this.fit = BoxFit.contain});
+  /// [fit] 是 cover 時，圖片寬／高的上限（見 [DecodeSize]）。
+  final double? coverAspect;
+
+  const SkinIcon(
+      {super.key,
+      required this.url,
+      this.fit = BoxFit.contain,
+      this.coverAspect});
 
   @override
   Widget build(BuildContext context) {
     const placeholder = Icon(Icons.image_not_supported);
     final url = this.url;
     if (url == null) return placeholder;
-    return Image.network(url,
-        fit: fit, errorBuilder: (_, __, ___) => placeholder);
+    return DecodeSize(
+        coverAspect: coverAspect,
+        builder: (cacheWidth) => Image.network(url,
+            fit: fit,
+            cacheWidth: cacheWidth,
+            errorBuilder: (_, __, ___) => placeholder));
   }
 }

@@ -257,8 +257,11 @@ class AppShell extends StatelessWidget {
                               brand: appName,
                               items: ordered,
                               onSelect: go,
+                              // 頂部列不加側欄底部的留白，圖示才置中。
                               trailing: _RiotStatus(
-                                  compact: !extended, inline: extended),
+                                  compact: !extended,
+                                  inline: extended,
+                                  appBar: true),
                             ),
                           if (!bottom) header,
                           // 一直放在樹中（不需要時是空的），跨斷點時結構不變。
@@ -408,7 +411,7 @@ class _RiotStatus extends StatelessWidget {
   /// 頂部列寬螢幕：圖示＋名稱的文字按鈕。
   final bool inline;
 
-  /// 手機上方列：不加側欄底部的留白，與返回鍵垂直置中。
+  /// 手機上方列與頂部導覽：不加側欄底部的留白，垂直置中。
   final bool appBar;
 
   const _RiotStatus(
@@ -483,6 +486,36 @@ class _RiotStatus extends StatelessWidget {
           tooltip: label,
           icon: icon,
           onPressed: open,
+        ),
+      );
+    }
+    if (eva) {
+      // EVA 側欄只有 136 寬：狀態字與帳號名稱分兩行，名稱不被截掉。
+      final muted = TextStyle(color: AppColors.muted, fontSize: 11);
+      return InkWell(
+        key: const ValueKey('nav-riot'),
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          child: Row(children: [
+            icon,
+            const SizedBox(width: 8),
+            Expanded(
+              child: riot.isLoggedIn && session != null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('適格者 登錄済', style: muted),
+                        Text(session.displayName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13)),
+                      ],
+                    )
+                  : Text(label, style: const TextStyle(fontSize: 12)),
+            ),
+          ]),
         ),
       );
     }

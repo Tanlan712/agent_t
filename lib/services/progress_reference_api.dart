@@ -7,7 +7,7 @@ import '../models/progress_reference.dart';
 import 'catalog_api.dart';
 import 'valorant_api_client.dart';
 
-/// 從 valorant-api.com 下載收藏、通行證、任務的顯示資料（公開資料，依序請求）。
+/// 從 valorant-api.com 下載收藏、通行證、任務的顯示資料（公開資料，同時請求）。
 class ProgressReferenceApi {
   static const _host = 'valorant-api.com';
   final http.Client _client;
@@ -16,16 +16,29 @@ class ProgressReferenceApi {
       : _client = client ?? valorantApiHttp;
 
   Future<ProgressReference> fetch() async {
-    final weapons = await _data('/v1/weapons');
-    final agents = await _data('/v1/agents', {'isPlayableCharacter': 'true'});
-    final buddies = await _data('/v1/buddies');
-    final sprays = await _data('/v1/sprays');
-    final cards = await _data('/v1/playercards');
-    final titles = await _data('/v1/playertitles');
-    final contracts = await _data('/v1/contracts');
-    final seasons = await _data('/v1/seasons');
-    final missions = await _data('/v1/missions');
-    final currencies = await _data('/v1/currencies');
+    final [
+      weapons,
+      agents,
+      buddies,
+      sprays,
+      cards,
+      titles,
+      contracts,
+      seasons,
+      missions,
+      currencies,
+    ] = await Future.wait([
+      _data('/v1/weapons'),
+      _data('/v1/agents', {'isPlayableCharacter': 'true'}),
+      _data('/v1/buddies'),
+      _data('/v1/sprays'),
+      _data('/v1/playercards'),
+      _data('/v1/playertitles'),
+      _data('/v1/contracts'),
+      _data('/v1/seasons'),
+      _data('/v1/missions'),
+      _data('/v1/currencies'),
+    ]);
 
     final weaponList = <RefWeapon>[];
     final skinLevels = <String, RefSkinLevel>{};
