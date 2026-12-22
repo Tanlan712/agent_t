@@ -128,7 +128,13 @@ class _BackupCardState extends State<BackupCard> {
     if (ok != true || !mounted) return;
     final prefs = context.read<SharedPreferences>();
     final pwa = context.read<PwaController?>();
-    final n = await restoreBackup(prefs, contents);
+    // 寫到一半失敗時本機寫入已經停用，一樣要重新開啟才能繼續用。
+    int? n;
+    try {
+      n = await restoreBackup(prefs, contents);
+    } catch (e) {
+      debugPrint('還原備份失敗：${e.runtimeType}');
+    }
     if (!mounted) return;
     // iOS 會忽略 SystemNavigator.pop：停在無法關掉的畫面，請使用者自己關閉 App。
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
@@ -144,8 +150,8 @@ class _BackupCardState extends State<BackupCard> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        title: const Text('已還原'),
-        content: Text('已寫入 $n 筆資料，重新開啟後套用。'),
+        title: Text(n == null ? '還原未完成' : '已還原'),
+        content: Text(n == null ? '請重新開啟後再還原一次。' : '已寫入 $n 筆資料，重新開啟後套用。'),
         actions: [
           FilledButton(
             key: const ValueKey('backup-restart'),

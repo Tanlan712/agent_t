@@ -15,8 +15,8 @@ void main() {
   /// 新的在前。
   late List<String> ids;
 
-  Future<MatchHistoryProvider> setup() async {
-    ids = [for (var i = 0; i < 12; i++) 'g$i'];
+  Future<MatchHistoryProvider> setup({int pageSize = 4, int count = 12}) async {
+    ids = [for (var i = 0; i < count; i++) 'g$i'];
     final inner = riotClient();
     final client = MockClient((req) async {
       if (req.url.path == '/match-history/v1/history/puuid-1') {
@@ -36,6 +36,26 @@ void main() {
             }),
             200);
       }
+      if (req.url.path == '/mmr/v1/players/puuid-1/competitiveupdates') {
+        final start = int.parse(req.url.queryParameters['startIndex'] ?? '0');
+        final end = int.parse(req.url.queryParameters['endIndex'] ?? '20');
+        return http.Response(
+            jsonEncode({
+              'Matches': [
+                for (final id in ids.skip(start).take(end - start))
+                  {
+                    'MatchID': id,
+                    'QueueID': 'competitive',
+                    'RankedRatingEarned': 10,
+                    'RankedRatingBeforeUpdate': 40,
+                    'RankedRatingAfterUpdate': 50,
+                    'TierBeforeUpdate': 12,
+                    'TierAfterUpdate': 12,
+                  },
+              ],
+            }),
+            200);
+      }
       final copy = http.Request(req.method, req.url)
         ..headers.addAll(req.headers)
         ..bodyBytes = req.bodyBytes;
@@ -45,11 +65,24 @@ void main() {
     final riot = RiotProvider(rc);
     await riot.login(fakeRedirect);
     return MatchHistoryProvider(MatchClient(rc), riot,
-        pageSize: 4, delay: (_) async {});
+        pageSize: pageSize, delay: (_) async {});
   }
 
   List<String> shown(MatchHistoryProvider h) =>
       [for (final e in h.entries) e.ref.matchId];
+
+  test('新增超過一批競技更新：每場新場次都有 RR', () async {
+    final h = await setup(pageSize: 20, count: 30);
+    await h.loadFirstPage();
+    ids.insertAll(0, [for (var i = 0; i < 25; i++) 'new$i']);
+    await h.loadMore();
+    expect(h.entries.where((e) => e.ref.matchId.startsWith('new')).length, 25);
+    expect(
+        h.entries
+            .where((e) => e.detail?.summary.rrChange == null)
+            .map((e) => e.ref.matchId),
+        isEmpty);
+  });
 
   for (final added in [2, 6]) {
     test('新增 $added 場後載入更多：不重複、新場次排在最前面', () async {

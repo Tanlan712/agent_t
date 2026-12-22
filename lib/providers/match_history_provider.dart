@@ -324,24 +324,41 @@ class MatchHistoryProvider with ChangeNotifier {
   }
 
   /// 新場次的 RR 在競技更新的最前面，要另外讀；排在舊的前面（近期 RR 用）。
+  /// 一路讀到接上已讀過的更新（或新場次都有了），`_rrSeen` 才能繼續當分頁起點。
   Future<void> _ensureNewRr(RiotSession s, List<MatchRef> refs, int gen) async {
-    if (!refs.any((r) => r.queueId == 'competitive')) return;
-    final page = await _optional<(Map<String, int>, List<String>)?>(
-        () => _retry(
-            gen,
-            () => _client.fetchRrPage(s, 0, MatchClient.maxUpdatesRange,
-                puuid: focusPuuid)),
-        null);
-    if (page == null || gen != _generation) return;
-    final (rr, ids) = page;
-    final merged = {...rr};
+    final wanted = {
+      for (final r in refs)
+        if (r.queueId == 'competitive') r.matchId
+    };
+    if (wanted.isEmpty) return;
+    const n = MatchClient.maxUpdatesRange;
+    final fresh = <String, int>{};
+    final freshIds = <String>[];
+    var contiguous = false;
+    // 一次最多補 3 頁對戰紀錄的新場次，多讀一批接回舊的位置。
+    for (var i = 0; i < 4 && !contiguous; i++) {
+      final page = await _optional<(Map<String, int>, List<String>)?>(
+          () => _retry(
+              gen, () => _client.fetchRrPage(s, i * n, n, puuid: focusPuuid)),
+          null);
+      if (gen != _generation) return;
+      if (page == null) break;
+      final (rr, ids) = page;
+      fresh.addAll(rr);
+      freshIds.addAll(ids);
+      contiguous = ids.length < n ||
+          (_rrSeen.isEmpty
+              ? freshIds.toSet().containsAll(wanted)
+              : ids.any(_rrSeen.contains));
+    }
+    final merged = {...fresh};
     for (final e in _rr.entries) {
       merged.putIfAbsent(e.key, () => e.value);
     }
     _rr
       ..clear()
       ..addAll(merged);
-    _rrSeen.addAll(ids);
+    if (contiguous) _rrSeen.addAll(freshIds);
   }
 
   /// 重新讀取失敗的場次（限流或連線失敗後，使用者按「重試」）。
