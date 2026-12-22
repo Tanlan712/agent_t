@@ -245,6 +245,12 @@ ThemeData buildAppTheme({
   return glass ? _glassTheme(base, palette, style) : base;
 }
 
+/// FilterChip 不看 secondaryLabelStyle，選取時的字色要放在 labelStyle 裡。
+TextStyle _chipLabel(Color text, Color selected) => TextStyle(
+    fontSize: 12,
+    color: WidgetStateColor.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? selected : text));
+
 /// I 極簡儀表板：墨色膠囊按鈕、膠囊籌碼、細邊白卡；
 /// 手機底部導覽透明（外層畫白色浮動膠囊），選中項目是墨色膠囊。
 ThemeData _dashboardTheme(ThemeData base, AppPalette palette) {
@@ -255,6 +261,7 @@ ThemeData _dashboardTheme(ThemeData base, AppPalette palette) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: palette.surface,
       selectedColor: palette.buttonFill,
+      labelStyle: _chipLabel(palette.text, palette.onButton),
       secondaryLabelStyle: TextStyle(color: palette.onButton, fontSize: 12),
       checkmarkColor: palette.onButton,
       shape: const StadiumBorder(),
@@ -345,6 +352,7 @@ ThemeData _avaritiaTheme(ThemeData base, AppPalette palette) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: palette.surface,
       selectedColor: palette.buttonFill,
+      labelStyle: _chipLabel(palette.text, palette.onButton),
       secondaryLabelStyle: TextStyle(color: palette.onButton, fontSize: 12),
       checkmarkColor: palette.onButton,
       shape: square,
@@ -422,6 +430,7 @@ ThemeData _consoleTheme(ThemeData base, AppPalette palette) {
     chipTheme: base.chipTheme.copyWith(
       backgroundColor: palette.surface,
       selectedColor: palette.text,
+      labelStyle: _chipLabel(palette.text, palette.surface),
       secondaryLabelStyle: TextStyle(color: palette.surface, fontSize: 12),
       checkmarkColor: palette.surface,
       shape: pill,

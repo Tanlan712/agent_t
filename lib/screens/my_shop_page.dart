@@ -389,6 +389,7 @@ class MyShopPage extends StatelessWidget {
                   if (countdown != null)
                     BentoTile(span: 4, medium: 6, child: countdown),
                   if (hits != null) BentoTile(span: 4, medium: 6, child: hits),
+                  if (kpi != null) BentoTile(span: 12, child: kpi),
                   if (shop.accessories.isNotEmpty)
                     BentoTile(
                         span: 12,

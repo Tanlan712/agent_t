@@ -105,23 +105,28 @@ class SkinCard extends StatelessWidget {
                     ),
                     if (price != null) ...[
                       const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          if (originalPrice != null) ...[
-                            Text('$originalPrice',
-                                style: textTheme.bodySmall?.copyWith(
-                                    color: AppColors.muted,
-                                    decoration: TextDecoration.lineThrough)),
-                            const SizedBox(width: 6),
+                      // 窄卡片（手機一列兩張）放不下原價＋特價時縮小，不溢出。
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          children: [
+                            if (originalPrice != null) ...[
+                              Text('$originalPrice',
+                                  style: textTheme.bodySmall?.copyWith(
+                                      color: AppColors.muted,
+                                      decoration: TextDecoration.lineThrough)),
+                              const SizedBox(width: 6),
+                            ],
+                            Text('$price',
+                                style: textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold)),
+                            const SizedBox(width: 4),
+                            Text('VP',
+                                style: textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.muted)),
                           ],
-                          Text('$price',
-                              style: textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.bold)),
-                          const SizedBox(width: 4),
-                          Text('VP',
-                              style: textTheme.bodySmall
-                                  ?.copyWith(color: AppColors.muted)),
-                        ],
+                        ),
                       ),
                     ],
                   ],

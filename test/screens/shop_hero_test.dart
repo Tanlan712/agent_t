@@ -7,6 +7,7 @@ import 'package:agent_t/theme/theme_ids.dart';
 import 'package:agent_t/widgets/shop_hero.dart';
 
 import '../app_harness.dart';
+import '../riot_fixtures.dart';
 import '../shell/app_shell_test.dart' show setWidth;
 
 /// K Avaritia 的商店頁：大倒數、每日商店選取與預覽。
@@ -72,5 +73,27 @@ void main() {
     expect(find.byType(ShopHero), findsNothing);
     expect(find.byType(DailyShowcase), findsNothing);
     expect(find.byKey(const ValueKey('shop-login-hero')), findsOneWidget);
+  });
+
+  testWidgets('登入後看得到三種貨幣餘額', (tester) async {
+    setWidth(tester, 390);
+    tester.view.physicalSize = const Size(390, 4000);
+    final h = await Harness.create(tester, shop: shop);
+    await tester.runAsync(() => h.riot.login(fakeRedirect));
+    await tester.pumpWidget(h.wrap(
+        choice: const ThemeChoice(style: ThemeStyleId.avaritia),
+        home: MyShopPage(now: () => now)));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('從 Riot 同步'));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 500));
+    for (final t in ['輻能點數', '王國幣']) {
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('shop-kpi')),
+              matching: find.text(t)),
+          findsOneWidget);
+    }
   });
 }

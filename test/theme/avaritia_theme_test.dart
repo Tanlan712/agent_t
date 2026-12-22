@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_t/shell/app_shell.dart';
 import 'package:agent_t/shell/nav/hub_nav.dart';
@@ -67,6 +68,33 @@ void main() {
     buildAppTheme(useGoogleFonts: false);
     expect(AppRadius.box(8), BorderRadius.circular(8));
   });
+
+  for (final style in [
+    ThemeStyleId.avaritia,
+    ThemeStyleId.dashboard,
+    ThemeStyleId.console,
+  ]) {
+    testWidgets('${style.name}：選取的 FilterChip 字色與底色對比 ≥ 4.5', (tester) async {
+      final theme = buildAppTheme(
+          choice: ThemeChoice(style: style, mode: BrightnessMode.light),
+          useGoogleFonts: false);
+      await tester.pumpWidget(MaterialApp(
+          theme: theme,
+          home: Scaffold(
+              body: FilterChip(
+                  label: const Text('稀有'),
+                  selected: true,
+                  onSelected: (_) {}))));
+      await tester.pumpAndSettle();
+      final text = tester
+          .renderObject<RenderParagraph>(find.text('稀有'))
+          .text
+          .style!
+          .color!;
+      expect(contrast(text, theme.chipTheme.selectedColor!),
+          greaterThanOrEqualTo(4.5));
+    });
+  }
 
   testWidgets('卡片：方角、細邊、沒有陰影', (tester) async {
     await tester.pumpWidget(MaterialApp(

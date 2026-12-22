@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../providers/riot_provider.dart';
 import '../../theme/app_fonts.dart';
 import '../../theme/app_palette.dart';
-import '../../theme/web_bold.dart';
 import '../nav_hubs.dart';
 import '../nav_items.dart';
 
