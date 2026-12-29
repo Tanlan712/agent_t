@@ -24,6 +24,7 @@ import '../widgets/catalog_gate.dart';
 import '../widgets/reset_countdown_card.dart';
 import '../widgets/combat_stats.dart';
 import '../widgets/hud/hud.dart';
+import '../widgets/night_market_table.dart';
 import '../widgets/shop_hero.dart';
 import '../widgets/skin_card.dart';
 import '../widgets/skin_tile.dart' show wishlistGold;
@@ -190,10 +191,24 @@ class MyShopPage extends StatelessWidget {
       // 夜市只能由登入同步取得，不提供手動編輯。
       onEdit: null,
       children: [
-        if (shop.nightMarket.isNotEmpty)
+        if (shop.nightMarket.isNotEmpty &&
+            context.appStyle.nav == NavLayout.hubTabs)
+          NightMarketTable(
+            rows: [
+              for (final e in shop.nightMarket)
+                NightRow(
+                    uuid: e.skinUuid,
+                    skin: catalog.skinById(e.skinUuid),
+                    price: e.discountedPrice,
+                    originalPrice: e.originalPrice,
+                    owned: riot.isOwned(e.skinUuid),
+                    wished: nightActive && matched.contains(e.skinUuid)),
+            ],
+            onOpen: openSkin,
+          )
+        else if (shop.nightMarket.isNotEmpty)
           ResponsiveGrid(
-            // K：手機一列兩張，不用一張佔滿整個畫面。
-            minTileWidth: context.appStyle.nav == NavLayout.hubTabs ? 140 : 240,
+            minTileWidth: 240,
             childAspectRatio: _cardAspect,
             children: [
               for (final e in shop.nightMarket)
@@ -356,6 +371,7 @@ class MyShopPage extends StatelessWidget {
                             resetHour: settings.resetHour,
                             resetMinute: settings.resetMinute,
                             now: now,
+                            walletVp: riot.wallet?.vp,
                             action:
                                 riot.isLoggedIn ? const _SyncButton() : null)),
                   if (!riot.isLoggedIn)

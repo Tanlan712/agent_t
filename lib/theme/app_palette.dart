@@ -88,11 +88,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       muted: n[5],
       primary: primary,
       // K 的按鈕深淺色都用同一個主色（紅＝#C8102E）。
-      buttonFill: ink
-          ? n[4]
-          : c.style == ThemeStyleId.avaritia
-              ? _accentLight[accent]!.$2
-              : fill,
+      buttonFill: ink ? n[4] : fill,
       onButton: ink ? n[1] : on,
       win: dark ? const Color(0xFF4ADE80) : const Color(0xFF166534),
       loss: dark ? const Color(0xFFFF6B6B) : const Color(0xFFB42318),
@@ -218,7 +214,7 @@ final _neutralDark = <ThemeStyleId, List<Color>>{
   ThemeStyleId.console: _n(
       [0xFF0C0C0D, 0xFF161618, 0xFF1F1F22, 0xFF2D2D31, 0xFFF2F2F0, 0xFFA4A4A9]),
   ThemeStyleId.avaritia: _n(
-      [0xFF111214, 0xFF1A1C1F, 0xFF24272B, 0xFF34373D, 0xFFF2F2F0, 0xFFA3A7AE]),
+      [0xFF111111, 0xFF1A1A1A, 0xFF242424, 0xFF333333, 0xFFF2F2F2, 0xFFA3A3A3]),
 };
 
 final _neutralLight = <ThemeStyleId, List<Color>>{
@@ -246,7 +242,7 @@ final _neutralLight = <ThemeStyleId, List<Color>>{
   ThemeStyleId.console: _n(
       [0xFFE8E8E5, 0xFFFFFFFF, 0xFFF6F6F3, 0xFFE4E4DF, 0xFF111111, 0xFF5A5A55]),
   ThemeStyleId.avaritia: _n(
-      [0xFFF3F3F1, 0xFFFFFFFF, 0xFFEAEAE7, 0xFFD3D4D0, 0xFF141518, 0xFF565A61]),
+      [0xFFF5F5F3, 0xFFFFFFFF, 0xFFEDEDED, 0xFFD9D9D9, 0xFF111111, 0xFF595959]),
 };
 
 // H 玻璃黏土中性色（順序同上）：淺色是白天的淡藍灰，深色是暮色的煙燻灰（不帶紫）。

@@ -43,7 +43,11 @@ class PageHeader extends StatelessWidget {
         textAlign:
             style.header == HeaderVariant.centered ? TextAlign.center : null,
         style: webSafeBold(Theme.of(context).textTheme.headlineSmall!.copyWith(
-            fontSize: style.headerTitleSize,
+            // K 的大標在手機縮成 24。
+            fontSize: style.header == HeaderVariant.avaritia &&
+                    MediaQuery.sizeOf(context).width < 600
+                ? 24
+                : style.headerTitleSize,
             fontWeight: style.headerWeight,
             letterSpacing: style.header == HeaderVariant.poster ? -1 : null,
             height: 1.1,
@@ -202,16 +206,8 @@ class PageHeader extends StatelessWidget {
               ],
             ));
       case HeaderVariant.avaritia:
-        // K：標題下方一條 3px 主色粗線。
-        return DecoratedBox(
-          key: const ValueKey('header-rule'),
-          decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: p.primary, width: 3))),
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: row(const [], titleBlock()),
-          ),
-        );
+        // K：只有大標題，層級靠字級。
+        return row(const [], titleBlock());
       case HeaderVariant.material:
       case HeaderVariant.glass:
       case HeaderVariant.dashboard:

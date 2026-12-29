@@ -10,18 +10,18 @@ import '../screens/details/bundle_detail_page.dart' show BundleCatalogLoader;
 import '../shell/nav/hub_nav.dart' show groupDigits;
 import '../theme/app_fonts.dart';
 import '../theme/app_palette.dart';
-import '../theme/web_bold.dart';
 import 'hud/hud.dart';
 import 'reset_countdown_card.dart' show resetRows;
 import 'skin_tile.dart' show SkinIcon;
 
-/// K Avaritia 商店頁最上方：每日商店的大倒數（每秒更新）與同步按鈕，下緣 3px 主色線。
+/// K Avaritia 商店頁最上方：KPI 列（距離重置每秒更新）與「每日商店」標題、同步按鈕。
 /// 還沒同步到實際時間時，倒數依設定的刷新時間推算、用次要字色。
 class ShopHero extends StatefulWidget {
   final CurrentShop shop;
   final int resetHour;
   final int resetMinute;
   final DateTime Function() now;
+  final int? walletVp;
 
   /// 同步按鈕；未登入時為 null（不顯示）。
   final Widget? action;
@@ -32,6 +32,7 @@ class ShopHero extends StatefulWidget {
     required this.resetHour,
     required this.resetMinute,
     this.now = DateTime.now,
+    this.walletVp,
     this.action,
   });
 
@@ -59,49 +60,61 @@ class _ShopHeroState extends State<ShopHero> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final shop = widget.shop;
     final now = widget.now();
     final row =
-        resetRows(widget.shop, now, widget.resetHour, widget.resetMinute).first;
-    final expired =
-        widget.shop.daily.isNotEmpty && !isDailyActive(widget.shop, now);
-    final wide = MediaQuery.sizeOf(context).width >= 600;
+        resetRows(shop, now, widget.resetHour, widget.resetMinute).first;
+    final expired = shop.daily.isNotEmpty && !isDailyActive(shop, now);
     final left = row.target?.difference(now) ?? Duration.zero;
     String two(int n) => n.toString().padLeft(2, '0');
     final clock =
         '${two(left.inHours)}:${two(left.inMinutes % 60)}:${two(left.inSeconds % 60)}';
-    return Container(
-      padding: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: p.primary, width: 3))),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
+    final vp = widget.walletVp;
+    final nightEnds = isNightMarketActive(shop, now)
+        ? shop.nightMarketEndsAt!.difference(now)
+        : null;
+    final tiles = <Widget>[
+      _Fact(
+          label: '距離重置',
+          value: clock,
+          valueKey: const ValueKey('shop-hero-clock'),
+          muted: row.estimated,
+          accent: true),
+      if (vp != null) _Fact(label: 'VP 餘額', value: groupDigits(vp)),
+      if (shop.daily.isNotEmpty)
+        _Fact(
+            label: '今日合計',
+            value: groupDigits(shop.daily.fold<int>(0, (a, e) => a + e.price))),
+      if (nightEnds != null)
+        _Fact(
+            label: '夜市剩餘',
+            value: '${nightEnds.inDays} 天 ${nightEnds.inHours % 24} 時'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(builder: (context, c) {
+          // 手機兩欄，較寬時排成一列。
+          final perRow = c.maxWidth < 600 ? 2 : tiles.length;
+          const gap = 12.0;
+          final width = (c.maxWidth - gap * (perRow - 1)) / perRow;
+          return Wrap(spacing: gap, runSpacing: gap, children: [
+            for (final t in tiles)
+              SizedBox(width: width.floorToDouble(), child: t),
+          ]);
+        }),
+        const SizedBox(height: 16),
+        Row(children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('每日商店',
-                    style: webSafeBold(TextStyle(
-                        fontSize: 15,
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.w700,
-                        color: p.text))),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(clock,
-                      key: const ValueKey('shop-hero-clock'),
-                      style: AppFonts.numerals(TextStyle(
-                          fontSize: wide ? 84 : 56,
-                          height: 0.95,
-                          fontWeight: FontWeight.w700,
-                          color: row.estimated ? p.muted : p.text))),
-                ),
-                if (expired) ...[
-                  const SizedBox(height: 4),
-                  Text('已過期，請更新', style: TextStyle(color: p.loss)),
-                ],
+                    style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                        color: p.text)),
+                if (expired) Text('已過期，請更新', style: TextStyle(color: p.loss)),
               ],
             ),
           ),
@@ -109,7 +122,57 @@ class _ShopHeroState extends State<ShopHero> {
             const SizedBox(width: 12),
             widget.action!,
           ],
-        ],
+        ]),
+      ],
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  final String label;
+  final String value;
+  final Key? valueKey;
+  final bool muted;
+  final bool accent;
+
+  const _Fact(
+      {required this.label,
+      required this.value,
+      this.valueKey,
+      this.muted = false,
+      this.accent = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      decoration:
+          BoxDecoration(color: p.surface, border: Border.all(color: p.outline)),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+            border: Border(
+                top: BorderSide(
+                    color: accent ? p.primary : Colors.transparent, width: 2))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: TextStyle(fontSize: 12, color: p.muted)),
+            SizedBox(
+                height: 40,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value,
+                      key: valueKey,
+                      style: AppFonts.numerals(TextStyle(
+                          fontSize: 28,
+                          height: 1.2,
+                          fontWeight: FontWeight.w500,
+                          color: muted ? p.muted : p.text))),
+                )),
+          ],
+        ),
       ),
     );
   }
@@ -131,8 +194,8 @@ class DailyPick {
       this.wished = false});
 }
 
-/// K Avaritia 的每日商店：左邊 2×2 相連的格子，點一格就在右邊（手機在下方）
-/// 顯示大圖、炫彩切換，以及買完剩多少或還差多少 VP。
+/// K Avaritia 的每日商店：左邊是選中造型的大圖、炫彩切換、買完剩多少或還差多少 VP，
+/// 右邊（手機在下方）是今天幾款的清單，點一列就換大圖。
 class DailyShowcase extends StatefulWidget {
   final List<DailyPick> picks;
   final int? walletVp;
@@ -202,65 +265,52 @@ class _DailyShowcaseState extends State<DailyShowcase> {
     );
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 760;
-      final grid = _grid(current.uuid, wide ? 130 : 72);
+      final list = _list(current.uuid);
       if (!wide) {
         return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [grid, const SizedBox(height: 16), preview]);
+            children: [preview, const SizedBox(height: 16), list]);
       }
       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(flex: 8, child: grid),
+        Expanded(flex: 8, child: preview),
         const SizedBox(width: 16),
-        Expanded(flex: 4, child: preview),
+        Expanded(flex: 4, child: list),
       ]);
     });
   }
 
-  Widget _grid(String selected, double imageHeight) {
+  Widget _list(String selected) {
     final p = context.palette;
-    final rows = <Widget>[];
-    for (var i = 0; i < widget.picks.length; i += 2) {
-      if (i > 0) rows.add(const SizedBox(height: 1));
-      rows.add(IntrinsicHeight(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (var j = i; j < i + 2; j++) ...[
-            if (j > i) const SizedBox(width: 1),
-            Expanded(
-              child: j < widget.picks.length
-                  ? _Cell(
-                      key: ValueKey('shop-skin-${widget.picks[j].uuid}'),
-                      pick: widget.picks[j],
-                      selected: widget.picks[j].uuid == selected,
-                      imageHeight: imageHeight,
-                      onTap: () => _select(widget.picks[j].uuid),
-                    )
-                  : ColoredBox(color: p.surface),
-            ),
-          ],
-        ]),
-      ));
-    }
-    // 底色就是格線的顏色，格子之間留 1px。
     return Container(
       decoration:
-          BoxDecoration(color: p.outline, border: Border.all(color: p.outline)),
+          BoxDecoration(color: p.surface, border: Border.all(color: p.outline)),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < widget.picks.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: p.outline),
+            _Row(
+              key: ValueKey('shop-skin-${widget.picks[i].uuid}'),
+              pick: widget.picks[i],
+              selected: widget.picks[i].uuid == selected,
+              onTap: () => _select(widget.picks[i].uuid),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
 
-class _Cell extends StatelessWidget {
+class _Row extends StatelessWidget {
   final DailyPick pick;
   final bool selected;
-  final double imageHeight;
   final VoidCallback onTap;
 
-  const _Cell(
+  const _Row(
       {super.key,
       required this.pick,
       required this.selected,
-      required this.imageHeight,
       required this.onTap});
 
   @override
@@ -277,48 +327,56 @@ class _Cell extends StatelessWidget {
       selected: selected,
       child: Material(
         color: p.surface,
-        shape: RoundedRectangleBorder(
-            side: selected
-                ? BorderSide(color: p.primary, width: 2)
-                : BorderSide.none),
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [
-                  Container(
-                      width: 10,
-                      height: 10,
-                      color: skin?.tier.color ?? p.outline),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(tag,
-                        textAlign: TextAlign.end,
-                        maxLines: 1,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 84),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            // 沒選中的列用透明框，切換時內容不位移。
+            decoration: BoxDecoration(
+                border: Border.all(
+                    color: selected ? p.primary : Colors.transparent,
+                    width: 2)),
+            child: Row(children: [
+              SizedBox(
+                  width: 80,
+                  height: 44,
+                  child: Center(child: SkinIcon(url: skin?.iconUrl))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(skin?.name ?? '未知造型',
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12, color: tagColor)),
-                  ),
-                ]),
-                const SizedBox(height: 8),
-                SizedBox(
-                    height: imageHeight,
-                    child: Center(child: SkinIcon(url: skin?.iconUrl))),
-                const SizedBox(height: 8),
-                Text(skin?.name ?? '未知造型',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(color: p.text, fontWeight: FontWeight.w500)),
-                Text('${groupDigits(pick.price)} VP',
-                    style: AppFonts.numerals(TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: p.text))),
-              ],
-            ),
+                        style: TextStyle(
+                            color: p.text, fontWeight: FontWeight.w500)),
+                    if (tag.isNotEmpty)
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        Container(
+                            width: 8,
+                            height: 8,
+                            color: skin?.tier.color ?? p.outline),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(tag,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, color: tagColor)),
+                        ),
+                      ]),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text('${groupDigits(pick.price)} VP',
+                  style: AppFonts.numerals(TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w500,
+                      color: p.text))),
+            ]),
           ),
         ),
       ),
@@ -356,12 +414,22 @@ class _Preview extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(skin?.name ?? '未知造型',
-              key: const ValueKey('shop-preview-name'),
-              style: TextStyle(color: p.text, fontWeight: FontWeight.w500)),
+          // 手機上清單在大圖下面，所以價格跟著大圖放，不用來回捲。
+          Row(children: [
+            Expanded(
+              child: Text(skin?.name ?? '未知造型',
+                  key: const ValueKey('shop-preview-name'),
+                  style: TextStyle(color: p.text, fontWeight: FontWeight.w500)),
+            ),
+            const SizedBox(width: 12),
+            Text('${groupDigits(pick.price)} VP',
+                key: const ValueKey('shop-preview-price'),
+                style: AppFonts.numerals(TextStyle(
+                    fontSize: 24, fontWeight: FontWeight.w500, color: p.text))),
+          ]),
           const SizedBox(height: 12),
           Container(
-            height: 150,
+            height: MediaQuery.sizeOf(context).width >= 600 ? 260 : 160,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
                 color: p.background, border: Border.all(color: p.outline)),
@@ -413,8 +481,8 @@ class _Preview extends StatelessWidget {
                 Text('${groupDigits(left!.abs())} VP',
                     key: const ValueKey('shop-preview-left'),
                     style: AppFonts.numerals(TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w500,
                         color: p.text))),
             ]),
           ],

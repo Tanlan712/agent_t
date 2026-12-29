@@ -34,22 +34,24 @@ class StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: eva ? color : color.withOpacity(0.15),
         border: Border.all(color: color),
-        borderRadius: AppRadius.box(switch (context.appStyle.id) {
-          ThemeStyleId.editorial ||
-          ThemeStyleId.airy ||
-          ThemeStyleId.terminal =>
-            0,
-          ThemeStyleId.dreamy ||
-          ThemeStyleId.glass ||
-          ThemeStyleId.dashboard =>
-            999,
-          ThemeStyleId.evaAlert ||
-          ThemeStyleId.evaMonitor ||
-          ThemeStyleId.evaFusion =>
-            0,
-          ThemeStyleId.material => 8,
-          _ => 2,
-        }),
+        borderRadius: context.appStyle.id == ThemeStyleId.avaritia
+            ? const BorderRadius.all(Radius.circular(4))
+            : AppRadius.box(switch (context.appStyle.id) {
+                ThemeStyleId.editorial ||
+                ThemeStyleId.airy ||
+                ThemeStyleId.terminal =>
+                  0,
+                ThemeStyleId.dreamy ||
+                ThemeStyleId.glass ||
+                ThemeStyleId.dashboard =>
+                  999,
+                ThemeStyleId.evaAlert ||
+                ThemeStyleId.evaMonitor ||
+                ThemeStyleId.evaFusion =>
+                  0,
+                ThemeStyleId.material => 8,
+                _ => 2,
+              }),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

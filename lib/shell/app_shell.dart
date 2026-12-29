@@ -134,6 +134,7 @@ class AppShell extends StatelessWidget {
       final extended = mode == NavMode.extended;
       final top = !bottom && _topLayouts.contains(style.nav);
       final side = !bottom && !top;
+      // K 的側欄 1024 以上顯示名稱，600–1023 只留圖示。
       // 所有模式共用同一個樹結構（Scaffold > Row > Expanded > Column > Expanded > NestedScrollView），
       // 只增減導覽欄與標題列；Flex 會從尾端對到同一個 Expanded，
       // 跨斷點與切換風格時內容子樹（捲動位置、頁面狀態）得以保留。
@@ -210,6 +211,15 @@ class AppShell extends StatelessWidget {
                   onSelect: go,
                   footer: _RiotStatus(compact: !extended),
                 )
+              else if (side && hubs)
+                HubSideNav(
+                  currentRoute: currentRoute,
+                  onSelect: go,
+                  brand: appName,
+                  items: ordered,
+                  extended: extended,
+                  footer: _RiotStatus(compact: !extended),
+                )
               else if (side)
                 SideNav(
                   currentRoute: currentRoute,
@@ -224,6 +234,7 @@ class AppShell extends StatelessWidget {
               if (side &&
                   style.nav != NavLayout.evaColumn &&
                   style.nav != NavLayout.materialDrawer &&
+                  style.nav != NavLayout.hubTabs &&
                   style.nav != NavLayout.consoleRail)
                 const VerticalDivider(width: 1),
               Expanded(
@@ -313,7 +324,6 @@ const _topLayouts = {
   NavLayout.topHamburger,
   NavLayout.topPills,
   NavLayout.glassPills,
-  NavLayout.hubTabs,
 };
 
 /// 置中並限制最大寬度的內容區。

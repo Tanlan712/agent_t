@@ -12,8 +12,10 @@ import '../providers/match_history_provider.dart';
 import '../providers/match_reference_provider.dart';
 import '../providers/riot_provider.dart';
 import '../shell/app_shell.dart';
+import '../theme/app_palette.dart';
 import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
+import '../theme/theme_ids.dart';
 import '../widgets/hud/hud.dart';
 import '../widgets/line_chart.dart';
 import '../widgets/match_extras.dart';
@@ -233,15 +235,19 @@ class _MatchHistoryBodyState extends State<MatchHistoryBody> {
                   shown, (e) => e.ref.startTime, (e) => e.detail?.summary)
               .indexed) ...[
             _DayHeader(group: g, index: i),
-            for (final e in g.items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                // 至少 76 高；字放大時可以長高。
-                child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 76),
-                    child: MatchCard(
-                        entry: e, ref: ref, otherPlayer: widget.otherPlayer)),
-              ),
+            if (context.appStyle.id == ThemeStyleId.avaritia)
+              _DayTable(
+                  entries: g.items, ref: ref, otherPlayer: widget.otherPlayer)
+            else
+              for (final e in g.items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  // 至少 76 高；字放大時可以長高。
+                  child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 76),
+                      child: MatchCard(
+                          entry: e, ref: ref, otherPlayer: widget.otherPlayer)),
+                ),
           ],
         ],
         if (history.hasMore)
@@ -343,6 +349,7 @@ class _HistoryKpi extends StatelessWidget {
                       tiles: [
                         KpiTile(
                           key: const ValueKey('kpi-rr'),
+                          accent: context.appStyle.id == ThemeStyleId.avaritia,
                           label: rr.isEmpty ? '近期 RR' : '近 ${rr.length} 場 RR',
                           value: rr.isEmpty ? '—' : formatRr(rrSum),
                           up: rrUp(rr),
@@ -669,7 +676,18 @@ class MatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = entry.detail;
+    final table = context.appStyle.id == ThemeStyleId.avaritia;
     if (d == null) {
+      if (table) {
+        return SizedBox(
+          key: ValueKey('match-card-${entry.ref.matchId}'),
+          height: 48,
+          child: Center(
+              child: entry.failed
+                  ? Text('無法載入這場', style: TextStyle(color: AppColors.muted))
+                  : const SkeletonBox(width: 160, height: 12)),
+        );
+      }
       return PanelCard(
         key: ValueKey('match-card-${entry.ref.matchId}'),
         child: entry.failed
@@ -763,13 +781,32 @@ class MatchCard extends StatelessWidget {
         ? null
         : MvpChip(key: ValueKey('card-mvp-${s.matchId}'), kind: line.mvp);
 
+    // 玩家頁的場次不在自己的紀錄裡，直接把詳情傳給詳情頁。
+    void open() => Navigator.pushNamed(context, '/matches/detail',
+        arguments: otherPlayer ? d : entry.ref.matchId);
+
+    if (table) {
+      return _MatchRow(
+        key: ValueKey('match-card-${s.matchId}'),
+        summary: s,
+        line: line,
+        mapName: map.name,
+        meta: meta,
+        // 手機第二行空間小，日期已在組標題，只留模式和時間。
+        shortMeta:
+            '${queueName(s.queueId)} · ${formatMatchTime(entry.ref.startTime).split(' ').last}',
+        agentName: agent.name,
+        agentIcon: agentIcon,
+        mvp: mvp,
+        onTap: open,
+      );
+    }
+
     return PanelCard(
       key: ValueKey('match-card-${s.matchId}'),
       accent: color,
       padding: EdgeInsets.zero,
-      // 玩家頁的場次不在自己的紀錄裡，直接把詳情傳給詳情頁。
-      onTap: () => Navigator.pushNamed(context, '/matches/detail',
-          arguments: otherPlayer ? d : entry.ref.matchId),
+      onTap: open,
       child: Stack(children: [
         Positioned.fill(child: _MapBackdrop(url: map.iconUrl, color: color)),
         Padding(
@@ -823,6 +860,260 @@ class MatchCard extends StatelessWidget {
           }),
         ),
       ]),
+    );
+  }
+}
+
+/// 表格列寬度：至少 [_wideCardMinWidth] 排成一列；再寬才加上 K/D、表現、首殺。
+const _fullRowMinWidth = 1000.0;
+
+/// K Avaritia 的一天：細框資料表，寬版最上面一列欄名。
+class _DayTable extends StatelessWidget {
+  final List<MatchEntry> entries;
+  final MatchReferenceProvider ref;
+  final bool otherPlayer;
+
+  const _DayTable(
+      {required this.entries, required this.ref, required this.otherPlayer});
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Divider(height: 1, color: AppColors.outline);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: LayoutBuilder(builder: (context, c) {
+        // 扣掉左右各 1 的外框，跟列裡量到的寬度一致。
+        final width = c.maxWidth - 2;
+        return Container(
+          decoration: BoxDecoration(
+              color: context.palette.surface,
+              border: Border.all(color: AppColors.outline)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (width >= _wideCardMinWidth) ...[
+                _MatchColumns(
+                  full: width >= _fullRowMinWidth,
+                  cells: {
+                    for (final h in _MatchColumns.headers)
+                      h: Text(h,
+                          maxLines: 1,
+                          textAlign: _MatchColumns.alignOf(h),
+                          style: AppText.label),
+                  },
+                  height: 32,
+                ),
+                line,
+              ],
+              for (final (i, e) in entries.indexed) ...[
+                if (i > 0) line,
+                MatchCard(entry: e, ref: ref, otherPlayer: otherPlayer),
+              ],
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}
+
+/// 寬版表格的欄位配置，欄名列與資料列共用，才會對齊。
+class _MatchColumns extends StatelessWidget {
+  static const headers = [
+    '結果', '地圖', '特務', '比分', 'K / D / A', 'K/D', 'ACS', 'ADR', //
+    '爆頭率', '表現', '首殺', 'RR', 'MVP',
+  ];
+  static const _fullOnly = {'K/D', '表現', '首殺'};
+  static const _widths = <String, double>{
+    '結果': 72,
+    '比分': 56,
+    'K / D / A': 92,
+    'K/D': 48,
+    'ACS': 48,
+    'ADR': 48,
+    '爆頭率': 56,
+    '表現': 48,
+    '首殺': 40,
+    'RR': 44,
+    'MVP': 96,
+  };
+
+  static TextAlign alignOf(String h) =>
+      const {'結果', '地圖', '特務'}.contains(h) ? TextAlign.left : TextAlign.right;
+
+  final bool full;
+  final Map<String, Widget> cells;
+  final double height;
+
+  const _MatchColumns(
+      {required this.full, required this.cells, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(String h) {
+      final child = Align(
+          alignment: alignOf(h) == TextAlign.left
+              ? Alignment.centerLeft
+              : Alignment.centerRight,
+          child: cells[h] ?? const SizedBox.shrink());
+      final width = _widths[h];
+      if (width == null) return Expanded(child: child);
+      return SizedBox(width: width, child: child);
+    }
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: height),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Row(children: [
+          for (final h in headers)
+            if (full || !_fullOnly.contains(h)) ...[
+              if (h != headers.first) const SizedBox(width: 8),
+              cell(h),
+            ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// K Avaritia 的一場對戰：寬版一列、手機兩行。勝負是圖示加文字。
+class _MatchRow extends StatelessWidget {
+  final MatchSummary summary;
+  final PlayerLine? line;
+  final String mapName;
+  final String meta;
+  final String shortMeta;
+  final String agentName;
+  final Widget agentIcon;
+  final Widget? mvp;
+  final VoidCallback onTap;
+
+  const _MatchRow(
+      {super.key,
+      required this.summary,
+      required this.line,
+      required this.mapName,
+      required this.meta,
+      required this.shortMeta,
+      required this.agentName,
+      required this.agentIcon,
+      required this.mvp,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    final color = resultColor(s.won);
+    Widget number(String t, {Color? color}) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(t,
+              maxLines: 1,
+              style: AppText.tabular(TextStyle(fontSize: 14, color: color))),
+        );
+    Widget oneLine(String t, TextStyle style) =>
+        Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    final muted = TextStyle(color: AppColors.muted, fontSize: 12);
+
+    final result = Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(s.won == null ? Icons.remove : (s.won! ? Icons.check : Icons.close),
+          size: 16, color: color),
+      const SizedBox(width: 4),
+      Text(resultTitle(s.won),
+          style: TextStyle(
+              color: color, fontWeight: FontWeight.w600, fontSize: 13)),
+    ]);
+    final map = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        oneLine(mapName,
+            const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        oneLine(meta, muted),
+      ],
+    );
+    final score = '${s.myScore} : ${s.enemyScore}';
+    final rr = s.rrChange;
+    final rrColor =
+        rr == null ? null : (rr >= 0 ? AppColors.win : AppColors.loss);
+    final kda = '${s.kills} / ${s.deaths} / ${s.assists}';
+    final kd = line?.kd ?? (s.kills / (s.deaths == 0 ? 1 : s.deaths));
+    final hs = line?.headshotPercent;
+    final rating = line?.rating;
+
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        onTap: onTap,
+        child: LayoutBuilder(builder: (context, c) {
+          if (c.maxWidth >= _wideCardMinWidth) {
+            return _MatchColumns(
+              full: c.maxWidth >= _fullRowMinWidth,
+              height: 48,
+              cells: {
+                '結果': result,
+                '地圖': map,
+                '特務': Row(children: [
+                  SizedBox(width: 28, height: 28, child: agentIcon),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: oneLine(agentName, const TextStyle(fontSize: 13))),
+                ]),
+                '比分': number(score),
+                'K / D / A': number(kda),
+                'K/D': number(kd.toStringAsFixed(2)),
+                'ACS': number('${s.acs}'),
+                'ADR': number(line == null ? '—' : '${line!.adr}'),
+                '爆頭率': number(hs == null ? '—' : '${hs.round()}%'),
+                '表現': number(rating == null ? '—' : '${rating.round()}'),
+                '首殺': number(line == null ? '—' : '${line!.firstKills}'),
+                'RR': number(rr == null ? '—' : formatRr(rr), color: rrColor),
+                if (mvp != null)
+                  'MVP': FittedBox(fit: BoxFit.scaleDown, child: mvp),
+              },
+            );
+          }
+          return ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(children: [
+                    result,
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: oneLine(
+                            mapName,
+                            const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600))),
+                    const SizedBox(width: 8),
+                    Text(score,
+                        style: AppText.tabular(const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w600))),
+                    SizedBox(
+                        width: 48,
+                        child: Text(rr == null ? '—' : formatRr(rr),
+                            textAlign: TextAlign.right,
+                            style: AppText.tabular(
+                                TextStyle(fontSize: 14, color: rrColor)))),
+                  ]),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    SizedBox(width: 28, height: 28, child: agentIcon),
+                    const SizedBox(width: 8),
+                    Expanded(child: oneLine('$agentName · $shortMeta', muted)),
+                    const SizedBox(width: 8),
+                    Text('ACS ${s.acs}', style: AppText.tabular(muted)),
+                    if (mvp != null) ...[const SizedBox(width: 8), mvp!],
+                  ]),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
     );
   }
 }

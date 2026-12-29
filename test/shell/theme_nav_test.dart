@@ -111,6 +111,22 @@ void main() {
     }
   });
 
+  testWidgets('K 寬螢幕是左側欄（有名稱），中等寬度是圖示欄，選取有紅線', (tester) async {
+    for (final (width, sideWidth) in [(1440.0, 200.0), (768.0, 64.0)]) {
+      await pump(tester, ThemeStyleId.avaritia, width: width);
+      final side = find.byKey(const ValueKey('hub-side-nav'));
+      expect(tester.getSize(side).width, sideWidth, reason: '$width');
+      expect(find.byType(HubBottomNav), findsNothing);
+      expect(
+          find.descendant(
+              of: side, matching: find.byKey(const ValueKey('nav-indicator'))),
+          findsOneWidget);
+      expect(tester.getSize(find.byKey(const ValueKey('hub-settings'))).height,
+          greaterThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('375 寬：所有風格都用底部導覽', (tester) async {
     for (final s in ThemeStyleId.values) {
       await pump(tester, s, width: 375);
