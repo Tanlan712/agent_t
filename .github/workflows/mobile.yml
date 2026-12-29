@@ -6,7 +6,7 @@ on:
     paths-ignore:
       - '**.md'
       - 'docs/**'
-  # PR 只建置、不發布，用來先確認 APK／IPA 建得出來。
+  # PR 只建置、不發布，用來先確認 APK 建得出來。
   pull_request:
     paths-ignore:
       - '**.md'
@@ -72,36 +72,9 @@ jobs:
           name: agent-t-apk
           path: Agent-T.apk
 
-  # 未簽章的 IPA：由使用者用自己的免費 Apple ID 簽章安裝（見 docs/ios.md）。
-  ipa:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: 3.24.5
-          channel: stable
-          cache: true
-
-      - run: flutter pub get
-
-      - run: flutter build ios --release --no-codesign --build-number ${{ github.run_number }}
-
-      - name: Package unsigned IPA
-        run: |
-          mkdir -p Payload
-          cp -R build/ios/iphoneos/Runner.app Payload/
-          zip -qry Agent-T-unsigned.ipa Payload
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: agent-t-ipa
-          path: Agent-T-unsigned.ipa
-
   release:
     if: github.event_name != 'pull_request'
-    needs: [apk, ipa]
+    needs: [apk]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -115,10 +88,8 @@ jobs:
           body: |
             自己側載安裝用的手機 App（${{ github.sha }}）。
             Android：https://github.com/${{ github.repository }}/releases/latest/download/Agent-T.apk
-            iOS（未簽章，用自己的 Apple ID 簽章安裝，見 docs/ios.md）：https://github.com/${{ github.repository }}/releases/latest/download/Agent-T-unsigned.ipa
           files: |
             Agent-T.apk
-            Agent-T-unsigned.ipa
           make_latest: true
 
       # 只保留最新一版：刪掉其他 app-v* release，連同它們的 tag。
