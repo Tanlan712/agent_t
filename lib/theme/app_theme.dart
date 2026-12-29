@@ -70,9 +70,9 @@ abstract final class AppText {
   static TextStyle kpi(BuildContext context) =>
       context.appStyle.id == ThemeStyleId.avaritia
           ? AppFonts.numerals(TextStyle(
-              fontSize: 30,
-              height: 1.1,
-              fontWeight: FontWeight.w700,
+              fontSize: 28,
+              height: 1.15,
+              fontWeight: FontWeight.w500,
               color: AppColors.text))
           : tabular(Theme.of(context).textTheme.headlineSmall?.copyWith(
               fontSize: 24,
@@ -339,13 +339,13 @@ ThemeData _dashboardTheme(ThemeData base, AppPalette palette) {
   );
 }
 
-/// K Avaritia：所有元件方角、細邊框，沒有陰影。
+/// K Avaritia：卡片與面板方角，按鈕、輸入框、標籤 4px（radius-sm），細邊框、沒有陰影。
 ThemeData _avaritiaTheme(ThemeData base, AppPalette palette) {
   const square = RoundedRectangleBorder();
+  const small = RoundedRectangleBorder(borderRadius: _radius);
   final outline = BorderSide(color: palette.outline);
   final framed = RoundedRectangleBorder(side: outline);
-  final field =
-      OutlineInputBorder(borderRadius: BorderRadius.zero, borderSide: outline);
+  final field = OutlineInputBorder(borderRadius: _radius, borderSide: outline);
   WidgetStateProperty<T> sel<T>(T on, T off) => WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.selected) ? on : off);
   return base.copyWith(
@@ -355,34 +355,36 @@ ThemeData _avaritiaTheme(ThemeData base, AppPalette palette) {
       labelStyle: _chipLabel(palette.text, palette.onButton),
       secondaryLabelStyle: TextStyle(color: palette.onButton, fontSize: 12),
       checkmarkColor: palette.onButton,
-      shape: square,
+      shape: small,
     ),
     tooltipTheme: base.tooltipTheme.copyWith(
       decoration: BoxDecoration(
-          color: palette.surfaceHigh, border: Border.fromBorderSide(outline)),
+          color: palette.surfaceHigh,
+          border: Border.fromBorderSide(outline),
+          borderRadius: _radius),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: palette.buttonFill,
         foregroundColor: palette.onButton,
         minimumSize: const Size(44, 44),
-        shape: square,
+        shape: small,
       ).copyWith(side: _focusSide(palette.info)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: palette.text,
-        shape: square,
+        shape: small,
       ).copyWith(side: _focusSide(palette.info, outline)),
     ),
     textButtonTheme: TextButtonThemeData(
       style:
-          TextButton.styleFrom(foregroundColor: palette.primary, shape: square)
+          TextButton.styleFrom(foregroundColor: palette.primary, shape: small)
               .copyWith(side: _focusSide(palette.info)),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
-        shape: const WidgetStatePropertyAll(square),
+        shape: const WidgetStatePropertyAll(small),
         backgroundColor: sel(palette.buttonFill, palette.surface),
         foregroundColor: sel(palette.onButton, palette.text),
         iconColor: sel(palette.onButton, palette.text),

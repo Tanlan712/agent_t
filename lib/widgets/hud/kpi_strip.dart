@@ -22,8 +22,12 @@ class KpiTile extends StatelessWidget {
   /// EVA 系列的英文小標，例如 `VP BALANCE`。
   final String? code;
 
+  /// K：這頁最重要的一個數字，卡片上緣加一條 2px 主色線。
+  final bool accent;
+
   const KpiTile({
     super.key,
+    this.accent = false,
     required this.label,
     required this.value,
     this.delta,
@@ -111,7 +115,7 @@ class KpiTile extends StatelessWidget {
       false => AppColors.loss,
       null => AppColors.muted,
     };
-    return PanelCard(
+    final card = PanelCard(
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -159,6 +163,19 @@ class KpiTile extends StatelessWidget {
         ],
       ),
     );
+    if (!accent) return card;
+    // passthrough：讓卡片照格子寬度排，不會縮成內容寬。
+    return Stack(fit: StackFit.passthrough, children: [
+      card,
+      Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          child: Container(
+              key: const ValueKey('kpi-accent'),
+              height: 2,
+              color: context.palette.primary)),
+    ]);
   }
 }
 

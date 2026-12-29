@@ -48,17 +48,18 @@ void main() {
       final first = name();
       final cell = find.byKey(const ValueKey('shop-skin-r'));
       await tester.ensureVisible(cell);
+      await tester.pump();
       await tester.tap(cell);
       await tester.pump(const Duration(milliseconds: 300));
       expect(name(), isNot(first));
       expect(find.byType(MyShopPage), findsOneWidget);
-      // 預覽在手機排在格子下方，寬螢幕在右邊。
-      final grid = tester.getRect(cell);
+      // 寬螢幕預覽在清單左邊；較窄時在清單上方。
+      final list = tester.getRect(cell);
       final preview =
           tester.getRect(find.byKey(const ValueKey('shop-preview')));
       width >= 1000
-          ? expect(preview.left, greaterThan(grid.right))
-          : expect(preview.top, greaterThan(grid.top));
+          ? expect(preview.right, lessThan(list.left))
+          : expect(preview.bottom, lessThan(list.top));
     });
   }
 

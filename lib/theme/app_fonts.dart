@@ -13,9 +13,9 @@ abstract final class AppFonts {
       : (s ?? const TextStyle())
           .copyWith(fontFamily: 'sans-serif', fontWeight: FontWeight.w800);
 
-  /// 壓縮等寬數字（Barlow Condensed）：K 的倒數、價格、KPI。
+  /// 切角數字（Chakra Petch，Avaritia 的 display 字體）：K 的倒數、價格、KPI。
   static TextStyle numerals([TextStyle? s]) => (enabled
-          ? GoogleFonts.barlowCondensed(textStyle: s)
+          ? GoogleFonts.chakraPetch(textStyle: s)
           : s ?? const TextStyle())
       .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 

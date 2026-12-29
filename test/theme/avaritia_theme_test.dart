@@ -52,12 +52,16 @@ void main() {
     expect(groupDigits(1234567), '1,234,567');
   });
 
-  test('配色：深淺色的按鈕都是 #C8102E，預設深色，按鈕文字對比 ≥ 4.5', () {
+  test('配色：按鈕深色 #D7263D、淺色 #C8102E，預設深色，按鈕文字對比 ≥ 4.5', () {
     expect(choice.brightness, Brightness.dark);
     for (final mode in [BrightnessMode.dark, BrightnessMode.light]) {
       final p = AppPalette.resolve(
           ThemeChoice(style: ThemeStyleId.avaritia, mode: mode));
-      expect(p.buttonFill, const Color(0xFFC8102E));
+      expect(
+          p.buttonFill,
+          mode == BrightnessMode.dark
+              ? const Color(0xFFD7263D)
+              : const Color(0xFFC8102E));
       expect(contrast(p.onButton, p.buttonFill), greaterThanOrEqualTo(4.5));
     }
   });

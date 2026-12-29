@@ -295,7 +295,7 @@ const _styles = <ThemeStyleId, AppStyle>{
     gridSpacing: 8,
     tileWidthFactor: 1,
     contentMaxWidth: 1180,
-    headerTitleSize: 26,
-    headerWeight: FontWeight.w700,
+    headerTitleSize: 40,
+    headerWeight: FontWeight.w500,
   ),
 };

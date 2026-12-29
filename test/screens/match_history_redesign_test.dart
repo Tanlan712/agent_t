@@ -84,6 +84,33 @@ void main() {
     expect(acs.left, greaterThan(agent.right));
   });
 
+  const k = ThemeChoice(style: ThemeStyleId.avaritia);
+
+  testWidgets('K 寬版是表格：欄名一次、每場一列，勝負有圖示和文字', (tester) async {
+    await open(tester, width: 1440, choice: k);
+    expect(find.text('爆頭率'), findsWidgets);
+    expect(inCard('m1', find.text('爆頭率')), findsNothing);
+    expect(inCard('m1', find.text('勝利')), findsOneWidget);
+    expect(inCard('m1', find.byIcon(Icons.check)), findsOneWidget);
+    for (final t in ['13 : 9', '20 / 12 / 4', '1.67', '191', '30%', '+18']) {
+      expect(inCard('m1', find.text(t)), findsOneWidget, reason: t);
+    }
+    expect(inCard('m1', find.byKey(const ValueKey('match-card-bg'))),
+        findsNothing);
+    expect(
+        tester.getSize(find.byKey(const ValueKey('match-card-m1'))).height, 48);
+  });
+
+  testWidgets('K 手機每場兩行：至少 72 高，ACS 在第二行', (tester) async {
+    await open(tester, width: 360, choice: k);
+    final row = find.byKey(const ValueKey('match-card-m1'));
+    expect(tester.getSize(row).height, greaterThanOrEqualTo(72));
+    final score = tester.getRect(inCard('m1', find.text('13 : 9')));
+    final acs = tester.getRect(inCard('m1', find.text('ACS 191')));
+    expect(acs.top, greaterThan(score.center.dy));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final style in ThemeStyleId.values) {
     for (final width in [360.0, 768.0, 1440.0]) {
       testWidgets('${style.name} @ ${width.toInt()} 不 overflow',
