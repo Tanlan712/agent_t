@@ -3,14 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../logic/shop_history.dart';
 import '../../logic/shop_time.dart';
 import '../../models/current_shop.dart';
 import '../../providers/catalog_provider.dart';
 import '../../providers/match_history_provider.dart';
 import '../../providers/match_reference_provider.dart';
 import '../../providers/riot_provider.dart';
-import '../../providers/shop_history_provider.dart';
 import '../../shell/nav/hub_nav.dart' show groupDigits;
 import '../../theme/app_fonts.dart';
 import '../../theme/app_palette.dart';
@@ -29,7 +27,7 @@ typedef NowLineBundle = ({
   VoidCallback? onTap
 });
 
-/// L 現在線的首頁：橫向時間軸（之前、現在、接下來），下面是大圖的今日商店。
+/// L 現在線的首頁：一條商店 24 小時時間線，下面是大圖的今日商店。
 /// 沒有資料的段落整段不出現，不留空欄。
 class NowLineHome extends StatefulWidget {
   final CurrentShop shop;
@@ -91,8 +89,8 @@ class _NowLineHomeState extends State<NowLineHome> {
     return d.inDays > 0 ? '${d.inDays} 天 $clock' : clock;
   }
 
-  /// 最上面一行：登入狀態或牌位，加上唯一的動作。
-  Widget _status(RiotProvider riot, {bool inRail = false}) {
+  /// 最上面一行：登入狀態或牌位，加上唯一的動作。VP 已在頁首，這裡不重複。
+  Widget _status(RiotProvider riot) {
     final p = context.palette;
     final history = context.watch<MatchHistoryProvider?>();
     final ref = context.watch<MatchReferenceProvider?>();
@@ -101,60 +99,49 @@ class _NowLineHomeState extends State<NowLineHome> {
         : null;
     final wallet = riot.wallet;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Wrap(
-        spacing: 16,
-        runSpacing: 8,
-        alignment: inRail ? WrapAlignment.start : WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          if (!riot.isLoggedIn)
-            Text('未登入', style: TextStyle(color: p.muted))
-          else
-            Wrap(spacing: 16, children: [
-              if (rank != null && ref != null)
-                Text('${ref.tier(rank.tier).name}　${rank.rr} RR',
-                    key: const ValueKey('now-line-rank'),
-                    style:
-                        TextStyle(color: p.text, fontWeight: FontWeight.w500)),
-              if (wallet != null)
-                Text(
-                    'VP ${groupDigits(wallet.vp)}　輻能點數 ${groupDigits(wallet.radianite)}　王國幣 ${groupDigits(wallet.kingdom)}',
-                    key: const ValueKey('shop-kpi'),
-                    style: TextStyle(color: p.muted)),
-            ]),
-          if (riot.isLoggedIn)
-            if (widget.sync case final w?) w else const SizedBox.shrink()
-          else
-            FilledButton(
-              key: const ValueKey('now-line-login'),
-              onPressed: () => Navigator.pushNamed(context, '/riot-login'),
-              child: const Text('登入 Riot'),
-            ),
-        ],
-      ),
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(children: [
+        Expanded(
+          child: !riot.isLoggedIn
+              ? Text('未登入', style: TextStyle(color: p.muted))
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (rank != null && ref != null)
+                      Text('${ref.tier(rank.tier).name}　${rank.rr} RR',
+                          key: const ValueKey('now-line-rank'),
+                          style: TextStyle(
+                              color: p.text, fontWeight: FontWeight.w500)),
+                    if (wallet != null)
+                      Text(
+                          '輻能點數 ${groupDigits(wallet.radianite)}　王國幣 ${groupDigits(wallet.kingdom)}',
+                          key: const ValueKey('shop-kpi'),
+                          style: TextStyle(color: p.muted, fontSize: 12)),
+                  ],
+                ),
+        ),
+        const SizedBox(width: 12),
+        if (riot.isLoggedIn)
+          if (widget.sync case final w?) w else const SizedBox.shrink()
+        else
+          FilledButton(
+            key: const ValueKey('now-line-login'),
+            onPressed: () => Navigator.pushNamed(context, '/riot-login'),
+            child: const Text('登入 Riot'),
+          ),
+      ]),
     );
   }
 
-  /// 橫向的時間軸：之前（舊商店）── 現在 ── 接下來（倒數與事件）。
+  /// 時間線：這一輪商店的 24 小時。左端是之前，紅色走到「現在」，右端是換新商店。
   Widget _rail(DateTime now, bool wide) {
     final p = context.palette;
     final shop = widget.shop;
-    final riot = context.watch<RiotProvider>();
-    final catalog = context.watch<CatalogProvider>();
-    final shops = context.watch<ShopHistoryProvider?>();
-    final puuid = riot.isLoggedIn ? riot.session?.puuid : null;
-    final last = puuid == null || shops == null
-        ? null
-        : shops
-            .historyOf(puuid)
-            .days
-            .reversed
-            .where((d) => !d.expiresAt.isAfter(now))
-            .firstOrNull;
     final row =
         resetRows(shop, now, widget.resetHour, widget.resetMinute).first;
     final left = row.target?.difference(now) ?? Duration.zero;
+    final done = (1 - left.inSeconds / Duration.secondsPerDay).clamp(0.0, 1.0);
     final events = <(Duration, String, VoidCallback?)>[
       if (isNightMarketActive(shop, now))
         (shop.nightMarketEndsAt!.difference(now), '夜市結束', null),
@@ -162,94 +149,105 @@ class _NowLineHomeState extends State<NowLineHome> {
         if (b.endsAt != null && b.endsAt!.isAfter(now))
           (b.endsAt!.difference(now), '${b.name} 下架', b.onTap),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
-
     final label = TextStyle(color: p.muted, fontSize: 12);
-    final history = InkWell(
-      key: const ValueKey('now-line-shop-history'),
-      onTap: () => Navigator.pushNamed(context, '/shop-history'),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(last == null ? '之前' : daysAgoLabel(last.startsAt, now),
-                style: label),
-            const SizedBox(height: 4),
-            if (last == null)
-              Text('商店紀錄', style: TextStyle(color: p.text, fontSize: 16))
-            else
-              SizedBox(
-                height: 32,
-                child: Row(children: [
-                  for (final id in last.skins)
-                    Expanded(
-                        child: SkinIcon(url: catalog.skinById(id)?.iconUrl)),
-                ]),
-              ),
-          ],
-        ),
-      ),
-    );
-    final past = wide
-        ? Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [_status(riot, inRail: true), history])
-        : history;
-    final next = Padding(
-      padding: const EdgeInsets.all(8),
+    const markerWidth = 44.0;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(row.estimated ? '商店更換（推算）' : '商店更換', style: label),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(_left(left),
-                key: const ValueKey('now-line-clock'),
-                style: AppFonts.numerals(TextStyle(
-                    fontSize: wide ? 56 : 36,
-                    height: 1.1,
-                    color: p.text,
-                    fontWeight: FontWeight.w500))),
-          ),
-          for (final e in events)
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             InkWell(
-              onTap: e.$3,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                    '${e.$1.inDays > 0 ? '${e.$1.inDays} 天後' : '${e.$1.inHours} 時後'}　${e.$2}',
-                    textAlign: TextAlign.right,
-                    style: label),
+              key: const ValueKey('now-line-shop-history'),
+              onTap: () => Navigator.pushNamed(context, '/shop-history'),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Align(
+                  widthFactor: 1,
+                  alignment: Alignment.bottomLeft,
+                  child: Text('‹ 之前的商店',
+                      style: TextStyle(color: p.text, fontSize: 14)),
+                ),
               ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(row.estimated ? '商店更換（推算）' : '商店更換', style: label),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(_left(left),
+                        key: const ValueKey('now-line-clock'),
+                        style: AppFonts.numerals(TextStyle(
+                            fontSize: wide ? 44 : 32,
+                            height: 1.1,
+                            color: p.text,
+                            fontWeight: FontWeight.w500))),
+                  ),
+                ],
+              ),
+            ),
+          ]),
+          const SizedBox(height: 4),
+          LayoutBuilder(builder: (context, c) {
+            final x = (c.maxWidth * done - markerWidth / 2)
+                .clamp(0.0, c.maxWidth - markerWidth);
+            return SizedBox(
+              height: 24,
+              child: Stack(children: [
+                Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 10,
+                    height: 4,
+                    child: ColoredBox(color: p.outline)),
+                Positioned(
+                    left: 0,
+                    width: c.maxWidth * done,
+                    top: 10,
+                    height: 4,
+                    child: ColoredBox(color: p.buttonFill)),
+                Positioned(
+                  left: x,
+                  width: markerWidth,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    key: const ValueKey('now-line-marker'),
+                    alignment: Alignment.center,
+                    color: p.buttonFill,
+                    child: Text('現在',
+                        style: TextStyle(
+                            color: p.onButton,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500)),
+                  ),
+                ),
+              ]),
+            );
+          }),
+          if (events.isNotEmpty)
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 16,
+              children: [
+                for (final e in events)
+                  InkWell(
+                    onTap: e.$3,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                          '${e.$1.inDays > 0 ? '${e.$1.inDays} 天後' : '${e.$1.inHours} 時後'}　${e.$2}',
+                          style: label),
+                    ),
+                  ),
+              ],
             ),
         ],
       ),
-    );
-    final line = ColoredBox(
-        color: p.outline, child: SizedBox(width: wide ? 48 : 12, height: 2));
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(children: [
-        Expanded(child: past),
-        line,
-        Container(
-          key: const ValueKey('now-line-marker'),
-          width: 56,
-          height: 56,
-          alignment: Alignment.center,
-          color: p.buttonFill,
-          child: Text('現在',
-              style: TextStyle(
-                  color: p.onButton,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500)),
-        ),
-        line,
-        Expanded(child: next),
-      ]),
     );
   }
 
@@ -450,15 +448,20 @@ class _NowLineHomeState extends State<NowLineHome> {
 
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 720;
+      // 時間線下方有夜市或組合包事件時多一行。
+      final chrome = isNightMarketActive(shop, now) ||
+              widget.bundles.any((b) => b.endsAt?.isAfter(now) ?? false)
+          ? 245
+          : 220;
       final columns = wide ? 2 : 1;
       // 寬螢幕讓四款在第一屏看完（扣掉時間軸與標題後分成兩列）。
       final height =
-          wide ? ((c.maxHeight - 190) / 2).clamp(150.0, 280.0) : 200.0;
+          wide ? ((c.maxHeight - chrome) / 2).clamp(150.0, 280.0) : 200.0;
       return ListView(
         key: const ValueKey('now-line-home'),
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          if (!wide) _status(riot),
+          _status(riot),
           _rail(now, wide),
           _heading(stale ? '上次同步的商店' : '今日商店',
               key: const ValueKey('now-line-band'),
