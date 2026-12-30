@@ -1,5 +1,6 @@
 import 'package:agent_t/models/current_shop.dart';
 import 'package:agent_t/screens/my_shop_page.dart';
+import 'package:agent_t/theme/app_palette.dart';
 import 'package:agent_t/theme/app_theme.dart';
 import 'package:agent_t/theme/theme_ids.dart';
 import 'package:flutter/material.dart';
@@ -64,5 +65,14 @@ void main() {
     await pump(tester, 390, const CurrentShop());
     expect(find.text('還沒有同步商店'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('色帶用主題的按鈕底色與字色（對比成對）', (tester) async {
+    await pump(tester, 390, shop);
+    final band =
+        tester.widget<Container>(find.byKey(const ValueKey('now-line-band')));
+    expect(band.color, AppPalette.current.buttonFill);
+    final title = tester.widget<Text>(find.text('現在・今日商店'));
+    expect(title.style!.color, AppPalette.current.onButton);
   });
 }

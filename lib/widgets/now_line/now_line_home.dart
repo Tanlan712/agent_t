@@ -162,14 +162,14 @@ class _NowLineHomeState extends State<NowLineHome> {
 
     Widget band(String title, String trailing, {Key? key}) => Container(
           key: key,
-          color: p.primary,
+          color: p.buttonFill,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Row(children: [
             Expanded(
                 child: Text(title,
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w500))),
-            Text(trailing, style: const TextStyle(color: Colors.white)),
+                    style: TextStyle(
+                        color: p.onButton, fontWeight: FontWeight.w500))),
+            Text(trailing, style: TextStyle(color: p.onButton)),
           ]),
         );
 
@@ -246,9 +246,9 @@ class _NowLineHomeState extends State<NowLineHome> {
     final ref = context.watch<MatchReferenceProvider?>();
     final shops = context.watch<ShopHistoryProvider?>();
     final puuid = riot.isLoggedIn ? riot.session?.puuid : null;
-    final matches = history != null && history.loadedFor == puuid
-        ? history.entries
-        : const <MatchEntry>[];
+    // 換帳號後、新資料讀進來前，不能顯示上一個帳號的內容。
+    final mine = history != null && history.loadedFor == puuid;
+    final matches = mine ? history.entries : const <MatchEntry>[];
     final days = puuid == null || shops == null
         ? const <ShopDay>[]
         : [
@@ -280,12 +280,16 @@ class _NowLineHomeState extends State<NowLineHome> {
 
     return [
       for (final (_, w) in items) w,
-      if (history?.isLoading ?? false)
+      if (mine && history.isLoading)
         _AxisRow(child: Text('讀取中…', style: TextStyle(color: p.muted))),
-      if (history?.error case final e?)
-        _AxisRow(
-            onTap: history!.loadFirstPage,
-            child: Text('$e（點一下重試）', style: TextStyle(color: p.loss))),
+      // 登入過期時 loadedFor 會清掉，但錯誤訊息仍要顯示。
+      if (puuid != null &&
+          history != null &&
+          (mine || history.loadedFor == null))
+        if (history.error case final e?)
+          _AxisRow(
+              onTap: history.loadFirstPage,
+              child: Text('$e（點一下重試）', style: TextStyle(color: p.loss))),
       _AxisRow(
         key: const ValueKey('now-line-shop-history'),
         onTap: () => Navigator.pushNamed(context, '/shop-history'),
@@ -299,8 +303,10 @@ class _NowLineHomeState extends State<NowLineHome> {
     final p = context.palette;
     final now = widget.now();
     final riot = context.watch<RiotProvider>();
-    final rank =
-        riot.isLoggedIn ? context.watch<MatchHistoryProvider?>()?.rank : null;
+    final history = context.watch<MatchHistoryProvider?>();
+    final rank = riot.isLoggedIn && history?.loadedFor == riot.session?.puuid
+        ? history?.rank
+        : null;
     final ref = context.watch<MatchReferenceProvider?>();
     final header = rank == null || ref == null
         ? null
