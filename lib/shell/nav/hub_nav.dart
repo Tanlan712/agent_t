@@ -451,3 +451,36 @@ class NowLineBar extends StatelessWidget {
     );
   }
 }
+
+/// L 寬螢幕頁首的兩個入口，和手機底部的兩顆鍵相同。
+class NowLineLinks extends StatelessWidget {
+  final String currentRoute;
+  final VoidCallback onNow;
+  final VoidCallback onFind;
+
+  const NowLineLinks(
+      {super.key,
+      required this.currentRoute,
+      required this.onNow,
+      required this.onFind});
+
+  @override
+  Widget build(BuildContext context) {
+    final route = canonicalRoute(currentRoute);
+    return Material(
+      type: MaterialType.transparency,
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        _HubTab(
+            key: const ValueKey('now-back'),
+            label: '現在',
+            selected: route == '/',
+            onTap: onNow),
+        _HubTab(
+            key: const ValueKey('now-find'),
+            label: '找',
+            selected: route == '/find',
+            onTap: onFind),
+      ]),
+    );
+  }
+}

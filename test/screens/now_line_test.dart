@@ -41,7 +41,7 @@ void main() {
               .widget<Text>(find.byKey(const ValueKey('now-line-clock')))
               .data,
           '22:05:09');
-      expect(find.text('合計 7,100'), findsOneWidget);
+      expect(find.textContaining('合計 7,100'), findsOneWidget);
       for (final id in ['o', 'p', 'i', 'r']) {
         expect(find.byKey(ValueKey('now-skin-$id'), skipOffstage: false),
             findsOneWidget);
@@ -49,16 +49,23 @@ void main() {
       final clock =
           tester.getRect(find.byKey(const ValueKey('now-line-clock')));
       final band = tester.getRect(find.byKey(const ValueKey('now-line-band')));
-      // 手機：接下來在現在之上；寬螢幕：接下來在現在右邊。
-      width >= 1000
-          ? expect(clock.left, greaterThan(band.right))
-          : expect(clock.bottom, lessThan(band.top));
+      // 時間軸在今日商店之上。
+      expect(clock.bottom, lessThan(band.top));
     });
   }
 
-  testWidgets('過期時標示', (tester) async {
-    await pump(tester, 390, shop, at: DateTime(2026, 10, 21));
-    expect(find.text('已過期，請更新'), findsOneWidget);
+  testWidgets('未登入且過期：一顆登入鍵、標示舊資料、沒有空的對戰段落', (tester) async {
+    await pump(tester, 1440, shop, at: DateTime(2026, 10, 21));
+    expect(find.textContaining('已過期，請更新'), findsOneWidget);
+    expect(find.text('上次同步的商店'), findsOneWidget);
+    expect(find.byKey(const ValueKey('now-line-login')), findsOneWidget);
+    expect(find.byKey(const ValueKey('shop-login-hero')), findsNothing);
+    expect(find.text('打過的'), findsNothing);
+    // 寬螢幕兩欄。
+    final a = tester.getRect(find.byKey(const ValueKey('now-skin-o')));
+    final b = tester.getRect(find.byKey(const ValueKey('now-skin-p')));
+    expect(a.top, b.top);
+    expect(a.width, greaterThan(400));
   });
 
   testWidgets('未登入又沒有資料', (tester) async {
@@ -67,12 +74,12 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('色帶用主題的按鈕底色與字色（對比成對）', (tester) async {
+  testWidgets('「現在」標記用主題的按鈕底色與字色（對比成對）', (tester) async {
     await pump(tester, 390, shop);
-    final band =
-        tester.widget<Container>(find.byKey(const ValueKey('now-line-band')));
-    expect(band.color, AppPalette.current.buttonFill);
-    final title = tester.widget<Text>(find.text('現在・今日商店'));
-    expect(title.style!.color, AppPalette.current.onButton);
+    final marker =
+        tester.widget<Container>(find.byKey(const ValueKey('now-line-marker')));
+    expect(marker.color, AppPalette.current.buttonFill);
+    expect(tester.widget<Text>(find.text('現在')).style!.color,
+        AppPalette.current.onButton);
   });
 }
