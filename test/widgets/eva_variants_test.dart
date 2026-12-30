@@ -8,7 +8,7 @@ import '../app_harness.dart';
 
 /// 規格 §4.1：EVA 系列的頁首、卡片、KPI、區塊標題、狀態標籤。
 void main() {
-  Future<void> pump(WidgetTester tester, ThemeStyleId style, Widget child,
+  Future<Harness> pump(WidgetTester tester, ThemeStyleId style, Widget child,
       {BrightnessMode mode = BrightnessMode.auto,
       bool reduceMotion = false,
       double width = 1200}) async {
@@ -24,6 +24,7 @@ void main() {
           child: Scaffold(
               body: Padding(padding: const EdgeInsets.all(16), child: child)),
         )));
+    return h;
   }
 
   const header = PageHeader(title: '對戰紀錄', route: '/matches');
@@ -93,6 +94,18 @@ void main() {
       await pump(tester, ThemeStyleId.evaAlert,
           const PageHeader(title: '一二三四五六七八九十一二三四五六七八九十', route: '/'),
           width: 375);
+      expect(tester.takeException(), isNull);
+    });
+
+    // 首頁頁首右側有刷新倒數；最後 60 秒數字放大到 40，375 寬也要放得下。
+    testWidgets('375 寬 F1 首頁頁首：刷新前最後 60 秒不 overflow', (tester) async {
+      final h = await pump(tester, ThemeStyleId.evaAlert,
+          const PageHeader(title: '我的商店', route: '/'),
+          width: 375);
+      final soon = DateTime.now().add(const Duration(minutes: 1));
+      await h.settings.setResetTime(soon.hour, soon.minute);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('countdown-final')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

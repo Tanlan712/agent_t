@@ -4,6 +4,7 @@ import 'models/match_models.dart';
 import 'screens/agents_page.dart';
 import 'screens/bundles_page.dart';
 import 'screens/collection_page.dart';
+import 'screens/find_page.dart';
 import 'screens/gamemodes_page.dart';
 import 'screens/live_page.dart';
 import 'screens/maps_page.dart';
@@ -42,6 +43,8 @@ final Map<String, WidgetBuilder> _topLevel = {
   '/gamemodes': (_) => const GamemodesPage(),
   '/playercards': (_) => const PlayerCardsPage(),
   '/settings': (_) => const SettingsPage(),
+  // L 現在線的索引頁。
+  '/find': (_) => const FindPage(),
 };
 
 Route<dynamic>? onGenerateAppRoute(RouteSettings settings) {

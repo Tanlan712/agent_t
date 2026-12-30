@@ -87,6 +87,12 @@ class _RefreshCountdownState extends _TickingState<RefreshCountdown> {
       number = EvaBracket(
           key: const ValueKey('countdown-bracket'), color: fg, child: number);
     }
+    // 最後 60 秒的大字在手機頁首右側放不下，限制寬度、超出時等比縮小。
+    if (last60) {
+      number = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150),
+          child: FittedBox(fit: BoxFit.scaleDown, child: number));
+    }
     return Container(
       key: last60
           ? const ValueKey('countdown-final')

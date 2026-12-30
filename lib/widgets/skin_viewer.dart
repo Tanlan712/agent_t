@@ -333,6 +333,7 @@ class SkinViewer extends StatefulWidget {
   final int initialLevel;
   final double imageHeight;
   final SkinVideoOpener playVideo;
+  final bool upright;
 
   const SkinViewer({
     super.key,
@@ -344,6 +345,7 @@ class SkinViewer extends StatefulWidget {
     this.initialLevel = 0,
     this.imageHeight = 180,
     this.playVideo = showSkinVideo,
+    this.upright = false,
   });
 
   @override
@@ -366,7 +368,11 @@ class _SkinViewerState extends State<SkinViewer> {
         SizedBox(
           height: widget.imageHeight,
           width: double.infinity,
-          child: Center(child: SkinIcon(url: image)),
+          // L 現在線的造型特寫：圖轉成直立、佔滿高度。
+          child: Center(
+              child: widget.upright
+                  ? RotatedBox(quarterTurns: 3, child: SkinIcon(url: image))
+                  : SkinIcon(url: image)),
         ),
         const SizedBox(height: 12),
         if (widget.levels.length > 1) ...[

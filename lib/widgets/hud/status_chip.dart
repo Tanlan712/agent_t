@@ -34,7 +34,7 @@ class StatusChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: eva ? color : color.withOpacity(0.15),
         border: Border.all(color: color),
-        borderRadius: context.appStyle.id == ThemeStyleId.avaritia
+        borderRadius: context.appStyle.id.isAvaritia
             ? const BorderRadius.all(Radius.circular(4))
             : AppRadius.box(switch (context.appStyle.id) {
                 ThemeStyleId.editorial ||

@@ -117,8 +117,20 @@ void main() {
           (tester) async {
         await open(tester, width: width, choice: ThemeChoice(style: style));
         expect(tester.takeException(), isNull);
-        expect(find.byKey(const ValueKey('match-card-m1')), findsOneWidget);
+        // L 現在線用沿時間往下的 RR 列。
+        expect(
+            find.byKey(ValueKey(style == ThemeStyleId.nowline
+                ? 'rr-line-m1'
+                : 'match-card-m1')),
+            findsOneWidget);
       });
     }
   }
+
+  testWidgets('L：先看 RR 合計，列表沿時間往下', (tester) async {
+    await open(tester,
+        width: 390, choice: const ThemeChoice(style: ThemeStyleId.nowline));
+    expect(find.byKey(const ValueKey('line-rr-sum')), findsOneWidget);
+    expect(find.byKey(const ValueKey('rr-line-m1')), findsOneWidget);
+  });
 }

@@ -4,6 +4,7 @@ import '../../logic/database_logic.dart';
 import '../../models/game_data.dart';
 import '../../services/valorant_api_service.dart';
 import '../../shell/responsive_grid.dart';
+import '../../theme/app_style.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/hud/hud.dart';
 import '../../widgets/skin_tile.dart' show SkinIcon;
@@ -171,6 +172,10 @@ class SkinDetailPage extends StatelessWidget {
               title: skin.name,
               fallbackImage: skin.icon,
               playVideo: playVideo,
+              upright: context.appStyle.nav == NavLayout.nowLine,
+              imageHeight: context.appStyle.nav == NavLayout.nowLine
+                  ? MediaQuery.sizeOf(context).height * 0.55
+                  : 180,
               // 預設選最高等級：升級特效、炫彩都在最高級才看得到。
               initialLevel: skin.levels.isEmpty ? 0 : skin.levels.length - 1,
               levels: [

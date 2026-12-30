@@ -18,6 +18,7 @@ import '../shell/nav_items.dart' show wishlistEnabled;
 import '../shell/responsive_grid.dart';
 import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
+import '../widgets/now_line/now_line_home.dart';
 import '../widgets/accessory_store.dart';
 import '../widgets/bundle_tile.dart';
 import '../widgets/catalog_gate.dart';
@@ -307,6 +308,38 @@ class MyShopPage extends StatelessWidget {
           }),
       ],
     );
+
+    // L 現在線：整個首頁換成時間軸，資料與上面相同。
+    if (context.appStyle.nav == NavLayout.nowLine) {
+      final settings = context.watch<SettingsProvider>().settings;
+      return AppShell(
+        currentRoute: '/',
+        title: '我的商店',
+        child: CatalogGate(
+          child: NowLineHome(
+            shop: shop,
+            resetHour: settings.resetHour,
+            resetMinute: settings.resetMinute,
+            now: now,
+            onOpenSkin: openSkin,
+            login: riot.isLoggedIn ? null : const _LoginHero(),
+            sync: riot.isLoggedIn ? const _SyncButton() : null,
+            bundles: [
+              for (final b in bundles)
+                (
+                  name: bundleInfo(b)?.name ?? '組合包',
+                  price: b.price,
+                  endsAt: b.endsAt,
+                  onTap: switch (bundleInfo(b)) {
+                    final info? => () => openBundle(b, info),
+                    null => null,
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return AppShell(
       currentRoute: '/',

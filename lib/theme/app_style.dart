@@ -25,6 +25,9 @@ enum NavLayout {
 
   /// K：五個主分頁（nav_hubs.dart），分頁內的頁面用頁首的次分頁切換。
   hubTabs,
+
+  /// L：只有「回到現在」與「找」兩顆鍵。
+  nowLine
 }
 
 enum HeaderVariant {
@@ -287,6 +290,20 @@ const _styles = <ThemeStyleId, AppStyle>{
   ThemeStyleId.avaritia: AppStyle(
     id: ThemeStyleId.avaritia,
     nav: NavLayout.hubTabs,
+    header: HeaderVariant.avaritia,
+    card: CardVariant.square,
+    kpi: KpiVariant.tiles,
+    cardRadius: 0,
+    bentoGap: 16,
+    gridSpacing: 8,
+    tileWidthFactor: 1,
+    contentMaxWidth: 1180,
+    headerTitleSize: 40,
+    headerWeight: FontWeight.w500,
+  ),
+  ThemeStyleId.nowline: AppStyle(
+    id: ThemeStyleId.nowline,
+    nav: NavLayout.nowLine,
     header: HeaderVariant.avaritia,
     card: CardVariant.square,
     kpi: KpiVariant.tiles,

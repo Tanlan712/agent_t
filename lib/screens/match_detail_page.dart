@@ -8,8 +8,10 @@ import '../providers/match_history_provider.dart';
 import '../providers/match_reference_provider.dart';
 import '../providers/recent_form_loader.dart';
 import '../shell/layout.dart' show contentMaxWidth;
+import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import '../widgets/match_extras.dart';
+import '../widgets/now_line/match_lines.dart';
 import '../widgets/recent_form_cell.dart';
 import '../widgets/skin_tile.dart' show SkinIcon;
 import 'match_history_page.dart'
@@ -169,6 +171,12 @@ class _DetailBody extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
+                // L 現在線：比分下面先看這場怎麼走的（回合線），再看 10 人。
+                if (context.appStyle.nav == NavLayout.nowLine &&
+                    detail.rounds.isNotEmpty) ...[
+                  RoundLine(detail: detail),
+                  const SizedBox(height: 16),
+                ],
                 // 每隊 12 欄，並排會被截斷，所以一律上下排列、各自撐滿寬度。
                 for (var i = 0; i < tables.length; i++) ...[
                   if (i > 0) const SizedBox(height: 16),

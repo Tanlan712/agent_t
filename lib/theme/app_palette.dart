@@ -215,6 +215,8 @@ final _neutralDark = <ThemeStyleId, List<Color>>{
       [0xFF0C0C0D, 0xFF161618, 0xFF1F1F22, 0xFF2D2D31, 0xFFF2F2F0, 0xFFA4A4A9]),
   ThemeStyleId.avaritia: _n(
       [0xFF111111, 0xFF1A1A1A, 0xFF242424, 0xFF333333, 0xFFF2F2F2, 0xFFA3A3A3]),
+  ThemeStyleId.nowline: _n(
+      [0xFF111111, 0xFF1A1A1A, 0xFF242424, 0xFF333333, 0xFFF2F2F2, 0xFFA3A3A3]),
 };
 
 final _neutralLight = <ThemeStyleId, List<Color>>{
@@ -242,6 +244,8 @@ final _neutralLight = <ThemeStyleId, List<Color>>{
   ThemeStyleId.console: _n(
       [0xFFE8E8E5, 0xFFFFFFFF, 0xFFF6F6F3, 0xFFE4E4DF, 0xFF111111, 0xFF5A5A55]),
   ThemeStyleId.avaritia: _n(
+      [0xFFF5F5F3, 0xFFFFFFFF, 0xFFEDEDED, 0xFFD9D9D9, 0xFF111111, 0xFF595959]),
+  ThemeStyleId.nowline: _n(
       [0xFFF5F5F3, 0xFFFFFFFF, 0xFFEDEDED, 0xFFD9D9D9, 0xFF111111, 0xFF595959]),
 };
 
