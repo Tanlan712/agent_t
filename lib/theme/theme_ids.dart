@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
 
-/// 13 種整體風格（G Material 3 於 2026-10-28、H 玻璃黏土與 I 極簡儀表板於 2026-11-01、J 控制台於 2026-11-02、K Avaritia 於 2026-12-22 加入）（規格 2026-10-21-ui-themes-design.md §2、§4）。
+/// 14 種整體風格（G Material 3 於 2026-10-28、H 玻璃黏土與 I 極簡儀表板於 2026-11-01、J 控制台於 2026-11-02、K Avaritia 於 2026-12-22、L 現在線於 2026-12-30 加入）（規格 2026-10-21-ui-themes-design.md §2、§4）。
 enum ThemeStyleId {
   editorial,
   neon,
@@ -26,7 +26,13 @@ enum ThemeStyleId {
   console,
 
   /// K：Avaritia（五個主分頁、方角細邊框、壓縮粗體大數字；沒有陰影與漸層）。
-  avaritia;
+  avaritia,
+
+  /// L：現在線（首頁是一條時間軸，沒有分頁列，用「找」索引換頁；外觀沿用 K 的方角細邊框）。
+  nowline;
+
+  /// K 與 L 共用同一套方角外觀與配色。
+  bool get isAvaritia => this == avaritia || this == nowline;
 
   bool get isEva => this == evaAlert || this == evaMonitor || this == evaFusion;
 

@@ -23,6 +23,7 @@ import '../providers/settings_provider.dart';
 import '../services/riot_client.dart';
 import '../shell/app_shell.dart';
 import '../shell/responsive_grid.dart';
+import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hud/hud.dart';
 import '../widgets/skin_tile.dart' show SkinIcon;
@@ -196,7 +197,12 @@ class _CollectionPageState extends State<CollectionPage> {
                                 ref,
                                 w.uuid)),
                         },
-                        playVideo: widget.playVideo)),
+                        playVideo: widget.playVideo,
+                        skinsOf: (uuid) => skinsForWeapon(
+                            of(ItemTypes.skinLevel),
+                            of(ItemTypes.skinChroma),
+                            ref,
+                            uuid))),
                 tab(
                     [ItemTypes.agent],
                     agents.isEmpty,
@@ -410,8 +416,12 @@ class _WeaponGrid extends StatelessWidget {
   final ValueSummary total;
   final Map<String, ValueSummary> byWeapon;
 
+  /// 某把槍擁有的造型（L 現在線的槍架用）。
+  final List<OwnedSkin> Function(String weaponUuid) skinsOf;
+
   const _WeaponGrid(
       {required this.weapons,
+      required this.skinsOf,
       required this.total,
       required this.byWeapon,
       required this.playVideo,
@@ -468,6 +478,7 @@ class _WeaponGrid extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          // L 現在線：一把槍一條橫向槍架；其他風格是格狀卡片。
           for (final (label, list) in groupByWeaponCategory(
               weapons, (w) => w.category, (w) => w.categoryText)) ...[
             SectionHeader(
@@ -476,12 +487,15 @@ class _WeaponGrid extends StatelessWidget {
               trailing: Text(loading ? '讀取中…' : _sectionSummary(list),
                   style: TextStyle(color: AppColors.muted)),
             ),
-            ResponsiveGrid(
-              minTileWidth: 150,
-              childAspectRatio: 1.6,
-              mainAxisExtent: 140,
-              children: [for (final w in list) _card(context, w)],
-            ),
+            if (context.appStyle.nav == NavLayout.nowLine)
+              for (final w in list) _rack(context, w)
+            else
+              ResponsiveGrid(
+                minTileWidth: 150,
+                childAspectRatio: 1.6,
+                mainAxisExtent: 140,
+                children: [for (final w in list) _card(context, w)],
+              ),
             const SizedBox(height: 24),
           ],
         ],
@@ -494,6 +508,54 @@ class _WeaponGrid extends StatelessWidget {
     return vp == 0
         ? '擁有 $count 款'
         : '擁有 $count 款・${formatVp(vp, estimated: values.any((v) => v?.estimated ?? false))}';
+  }
+
+  /// 槍架：名稱與擁有數一列，下面橫向排出擁有的造型；點任何一處進該槍的造型頁。
+  Widget _rack(BuildContext context, WeaponSummary w) {
+    final skins = skinsOf(w.uuid);
+    void open() => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+            builder: (_) => WeaponSkinsPage(
+                weaponUuid: w.uuid, weaponName: w.name, playVideo: playVideo)));
+    return InkWell(
+      key: ValueKey('weapon-${w.uuid}'),
+      onTap: open,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: AppColors.outline))),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(
+                child: Text(w.name,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w500))),
+            Text(loading ? '讀取中…' : '擁有 ${w.ownedCount} 款',
+                style: TextStyle(fontSize: 12, color: AppColors.muted)),
+          ]),
+          if (skins.isNotEmpty)
+            SizedBox(
+              height: 80,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: skins.length,
+                separatorBuilder: (_, __) =>
+                    VerticalDivider(width: 16, color: AppColors.outline),
+                itemBuilder: (_, i) => Tooltip(
+                  message: skins[i].name,
+                  child: InkWell(
+                    onTap: open,
+                    child: SizedBox(
+                        width: 140, child: SkinIcon(url: skins[i].iconUrl)),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ),
+    );
   }
 
   Widget _card(BuildContext context, WeaponSummary w) {

@@ -25,6 +25,7 @@ const themeStyleNames = {
   ThemeStyleId.dashboard: 'I 極簡儀表板',
   ThemeStyleId.console: 'J 控制台',
   ThemeStyleId.avaritia: 'K Avaritia',
+  ThemeStyleId.nowline: 'L 現在線',
 };
 
 /// 主色名稱；EVA 系列用 EVA 對應色的名稱（規格 §3.2）。

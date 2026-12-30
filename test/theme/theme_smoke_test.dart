@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:agent_t/theme/theme_ids.dart';
 
@@ -19,7 +20,12 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 500));
           expect(tester.takeException(), isNull);
-          expect(find.text('每日商店'), findsOneWidget);
+          // L 現在線的首頁是時間軸，沒有「每日商店」區塊標題。
+          expect(
+              style == ThemeStyleId.nowline
+                  ? find.byKey(const ValueKey('now-line-band'))
+                  : find.text('每日商店'),
+              findsOneWidget);
         });
       }
     }

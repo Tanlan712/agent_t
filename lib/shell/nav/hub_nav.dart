@@ -405,3 +405,49 @@ class HubSubTabs extends StatelessWidget {
     );
   }
 }
+
+/// L 現在線的導覽：只有「回到現在」與「找」。
+class NowLineBar extends StatelessWidget {
+  final String currentRoute;
+  final VoidCallback onNow;
+  final VoidCallback onFind;
+
+  const NowLineBar(
+      {super.key,
+      required this.currentRoute,
+      required this.onNow,
+      required this.onFind});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final route = canonicalRoute(currentRoute);
+    Widget button(Key key, String label, bool selected, VoidCallback onTap) =>
+        Expanded(
+          child: _HubTab(
+              key: key,
+              label: label,
+              selected: selected,
+              lineOnTop: true,
+              onTap: onTap),
+        );
+    return Material(
+      color: p.surface,
+      child: DecoratedBox(
+        decoration:
+            BoxDecoration(border: Border(top: BorderSide(color: p.outline))),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 56,
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              button(const ValueKey('now-back'), '回到現在', route == '/', onNow),
+              button(const ValueKey('now-find'), '找', route == '/find', onFind),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

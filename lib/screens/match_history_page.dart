@@ -12,13 +12,14 @@ import '../providers/match_history_provider.dart';
 import '../providers/match_reference_provider.dart';
 import '../providers/riot_provider.dart';
 import '../shell/app_shell.dart';
+import '../theme/app_fonts.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_style.dart';
 import '../theme/app_theme.dart';
-import '../theme/theme_ids.dart';
 import '../widgets/hud/hud.dart';
 import '../widgets/line_chart.dart';
 import '../widgets/match_extras.dart';
+import '../widgets/now_line/match_lines.dart';
 import '../widgets/today_summary_card.dart';
 import '../widgets/skin_tile.dart' show SkinIcon;
 
@@ -151,22 +152,45 @@ class _MatchHistoryBodyState extends State<MatchHistoryBody> {
             for (final e in history.entries)
               if (e.detail case final d? when _filter.accepts(d.summary)) e,
           ];
+    // L 現在線：先回答「RR 是升是降」，列表沿時間往下；KPI、今日小結、走勢放在列表後面。
+    final line = context.appStyle.nav == NavLayout.nowLine;
+    final rr = history.recentRr;
+    final rrSum = rr.fold<int>(0, (a, b) => a + b);
+    final overview = <Widget>[
+      _HistoryKpi(history: history, ref: ref, now: widget.now),
+      if (!widget.otherPlayer)
+        if (todaySummary(summaries, widget.now(), hasMore: history.hasMore)
+            case final today?) ...[
+          const SizedBox(height: 16),
+          TodaySummaryCard(
+            summary: today,
+            ref: ref,
+            playerName: widget.playerName,
+            rank: history.rank,
+            now: widget.now(),
+          ),
+        ],
+    ];
     return ListView(
       padding: widget.padding,
       children: [
-        _HistoryKpi(history: history, ref: ref, now: widget.now),
-        if (!widget.otherPlayer)
-          if (todaySummary(summaries, widget.now(), hasMore: history.hasMore)
-              case final today?) ...[
-            const SizedBox(height: 16),
-            TodaySummaryCard(
-              summary: today,
-              ref: ref,
-              playerName: widget.playerName,
-              rank: history.rank,
-              now: widget.now(),
+        if (line)
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Expanded(
+              child: Text(rr.isEmpty ? '—' : formatRr(rrSum),
+                  key: const ValueKey('line-rr-sum'),
+                  style: AppFonts.numerals(TextStyle(
+                      fontSize: 56,
+                      height: 1.1,
+                      color:
+                          rrSum == 0 ? AppColors.text : resultColor(rrSum > 0),
+                      fontWeight: FontWeight.w500))),
             ),
-          ],
+            Text(rr.isEmpty ? '近期 RR' : '近 ${rr.length} 場 RR',
+                style: TextStyle(color: AppColors.muted)),
+          ])
+        else
+          ...overview,
         if (history.error case final e?)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -221,8 +245,10 @@ class _MatchHistoryBodyState extends State<MatchHistoryBody> {
               mapId: _filter.mapId,
               ref: ref)
         else ...[
-          _Charts(games: filtered),
-          const SizedBox(height: 16),
+          if (!line) ...[
+            _Charts(games: filtered),
+            const SizedBox(height: 16),
+          ],
           if (shown.isEmpty && !history.isLoading)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
@@ -231,24 +257,30 @@ class _MatchHistoryBodyState extends State<MatchHistoryBody> {
                       style: TextStyle(color: AppColors.muted))),
             ),
           // 列表：依日期分組，每場一張卡片（地圖背景＋左側勝負色條）。
-          for (final (i, g) in groupByDay<MatchEntry>(
-                  shown, (e) => e.ref.startTime, (e) => e.detail?.summary)
-              .indexed) ...[
-            _DayHeader(group: g, index: i),
-            if (context.appStyle.id == ThemeStyleId.avaritia)
-              _DayTable(
-                  entries: g.items, ref: ref, otherPlayer: widget.otherPlayer)
-            else
-              for (final e in g.items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  // 至少 76 高；字放大時可以長高。
-                  child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 76),
-                      child: MatchCard(
-                          entry: e, ref: ref, otherPlayer: widget.otherPlayer)),
-                ),
-          ],
+          if (line)
+            for (final e in shown)
+              RrLineRow(entry: e, ref: ref, otherPlayer: widget.otherPlayer)
+          else
+            for (final (i, g) in groupByDay<MatchEntry>(
+                    shown, (e) => e.ref.startTime, (e) => e.detail?.summary)
+                .indexed) ...[
+              _DayHeader(group: g, index: i),
+              if (context.appStyle.id.isAvaritia)
+                _DayTable(
+                    entries: g.items, ref: ref, otherPlayer: widget.otherPlayer)
+              else
+                for (final e in g.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    // 至少 76 高；字放大時可以長高。
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 76),
+                        child: MatchCard(
+                            entry: e,
+                            ref: ref,
+                            otherPlayer: widget.otherPlayer)),
+                  ),
+            ],
         ],
         if (history.hasMore)
           Padding(
@@ -265,6 +297,12 @@ class _MatchHistoryBodyState extends State<MatchHistoryBody> {
               ),
             ),
           ),
+        if (line) ...[
+          const SizedBox(height: 24),
+          ...overview,
+          const SizedBox(height: 16),
+          if (!_stats) _Charts(games: filtered),
+        ],
         const SizedBox(height: 24),
         Center(
           child: Text('請勿公開或分享他人資訊',
@@ -349,7 +387,7 @@ class _HistoryKpi extends StatelessWidget {
                       tiles: [
                         KpiTile(
                           key: const ValueKey('kpi-rr'),
-                          accent: context.appStyle.id == ThemeStyleId.avaritia,
+                          accent: context.appStyle.id.isAvaritia,
                           label: rr.isEmpty ? '近期 RR' : '近 ${rr.length} 場 RR',
                           value: rr.isEmpty ? '—' : formatRr(rrSum),
                           up: rrUp(rr),
@@ -676,7 +714,7 @@ class MatchCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final d = entry.detail;
-    final table = context.appStyle.id == ThemeStyleId.avaritia;
+    final table = context.appStyle.id.isAvaritia;
     if (d == null) {
       if (table) {
         return SizedBox(

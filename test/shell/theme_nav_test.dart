@@ -127,14 +127,37 @@ void main() {
     }
   });
 
+  testWidgets('L 任何寬度都只有兩顆鍵；「找」列出頁面並可前往', (tester) async {
+    for (final width in [375.0, 1440.0]) {
+      await pump(tester, ThemeStyleId.nowline, width: width, routes: true);
+      expect(find.byType(SideNav), findsNothing);
+      expect(find.byType(HubSideNav), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('now-find')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('find-/matches')), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('find-search')), '地圖');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('find-/matches')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('find-/maps')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('find-search')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('now-back')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('now-line-home')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets('375 寬：所有風格都用底部導覽', (tester) async {
     for (final s in ThemeStyleId.values) {
       await pump(tester, s, width: 375);
-      // K 用自己的五個分頁。
+      // K 用自己的五個分頁；L 只有「回到現在」與「找」。
       expect(
-          s == ThemeStyleId.avaritia
-              ? find.byType(HubBottomNav)
-              : find.byType(NavigationBar),
+          switch (s) {
+            ThemeStyleId.avaritia => find.byType(HubBottomNav),
+            ThemeStyleId.nowline => find.byType(NowLineBar),
+            _ => find.byType(NavigationBar),
+          },
           findsOneWidget,
           reason: '$s');
       expect(find.byType(TopNav), findsNothing);

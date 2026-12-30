@@ -67,17 +67,14 @@ abstract final class AppText {
       .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 
   /// KPI 大數字。
-  static TextStyle kpi(BuildContext context) =>
-      context.appStyle.id == ThemeStyleId.avaritia
-          ? AppFonts.numerals(TextStyle(
-              fontSize: 28,
-              height: 1.15,
-              fontWeight: FontWeight.w500,
-              color: AppColors.text))
-          : tabular(Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: AppColors.text));
+  static TextStyle kpi(BuildContext context) => context.appStyle.id.isAvaritia
+      ? AppFonts.numerals(TextStyle(
+          fontSize: 28,
+          height: 1.15,
+          fontWeight: FontWeight.w500,
+          color: AppColors.text))
+      : tabular(Theme.of(context).textTheme.headlineSmall?.copyWith(
+          fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.text));
 
   static TextStyle get label =>
       TextStyle(color: AppColors.muted, fontSize: 12, letterSpacing: 0.4);
@@ -239,7 +236,7 @@ ThemeData buildAppTheme({
   if (choice.style == ThemeStyleId.console) {
     return _consoleTheme(base, palette);
   }
-  if (choice.style == ThemeStyleId.avaritia) {
+  if (choice.style.isAvaritia) {
     return _avaritiaTheme(base, palette);
   }
   return glass ? _glassTheme(base, palette, style) : base;

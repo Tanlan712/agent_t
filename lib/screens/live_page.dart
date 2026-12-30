@@ -551,9 +551,17 @@ class _MatchView extends StatelessWidget {
         const SizedBox(height: 16),
         // 12 欄時我方與敵方左右並排（各 6 欄），6 欄以下上下排列。
         LayoutBuilder(builder: (context, c) {
-          final span = bentoColumns(c.maxWidth) == 12 ? 6 : 12;
+          // L 現在線：敵方在上、我方在下，一律上下排。
+          final line = context.appStyle.nav == NavLayout.nowLine;
+          final span = !line && bentoColumns(c.maxWidth) == 12 ? 6 : 12;
+          final ids = line
+              ? [
+                  ...match.teamIds.where((id) => id != match.myTeamId),
+                  ...match.teamIds.where((id) => id == match.myTeamId),
+                ]
+              : match.teamIds;
           return BentoGrid(children: [
-            for (final teamId in match.teamIds)
+            for (final teamId in ids)
               BentoTile(
                 span: match.teamIds.length == 2 ? span : 12,
                 child: Column(
@@ -807,6 +815,12 @@ class _PregameViewState extends State<_PregameView> {
     super.dispose();
   }
 
+  Widget _enemyCount(LivePregame pre) => Padding(
+        padding: const EdgeInsets.only(left: 4),
+        child: Text('敵方 ${pre.enemySize} 人，已鎖定 ${pre.enemyLocked} 人',
+            style: TextStyle(color: AppColors.muted)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final pre = widget.pregame;
@@ -840,6 +854,10 @@ class _PregameViewState extends State<_PregameView> {
           r,
         ],
         const SizedBox(height: 16),
+        if (context.appStyle.nav == NavLayout.nowLine) ...[
+          _enemyCount(pre),
+          const SizedBox(height: 16),
+        ],
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text('我方',
@@ -861,12 +879,10 @@ class _PregameViewState extends State<_PregameView> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Padding(
-          padding: const EdgeInsets.only(left: 4),
-          child: Text('敵方 ${pre.enemySize} 人，已鎖定 ${pre.enemyLocked} 人',
-              style: TextStyle(color: AppColors.muted)),
-        ),
+        if (context.appStyle.nav != NavLayout.nowLine) ...[
+          const SizedBox(height: 16),
+          _enemyCount(pre),
+        ],
         const SizedBox(height: 24),
         Center(
           child: Text('請勿公開或分享他人資訊',
