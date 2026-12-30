@@ -322,7 +322,6 @@ class MyShopPage extends StatelessWidget {
             resetMinute: settings.resetMinute,
             now: now,
             onOpenSkin: openSkin,
-            login: riot.isLoggedIn ? null : const _LoginHero(),
             sync: riot.isLoggedIn ? const _SyncButton() : null,
             bundles: [
               for (final b in bundles)

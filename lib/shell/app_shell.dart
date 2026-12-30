@@ -103,6 +103,8 @@ class AppShell extends StatelessWidget {
       final bottom = mode == NavMode.bottom;
       final console = style.nav == NavLayout.consoleRail;
       void go(NavItem item) => _go(context, item);
+      void openFind() =>
+          go(const NavItem('/find', '找', Icons.search, NavGroup.shop));
       // 使用者自訂的選單順序，所有風格的導覽共用。
       final nowLine = style.nav == NavLayout.nowLine;
       final ordered = orderedNavItems(context
@@ -118,18 +120,24 @@ class AppShell extends StatelessWidget {
           padding:
               EdgeInsets.only(top: bottom ? 12 : 24, bottom: bottom ? 12 : 16),
           child: nowLine && !bottom
-              // L 寬螢幕沒有 App 列：錢包與設定放在頁首右側。
+              // L 寬螢幕沒有 App 列：導覽、錢包與設定都在頁首同一列。
               ? Row(children: [
                   Expanded(
                       child: canonicalRoute(currentRoute) == '/'
-                          ? const HubBrand(brand: appName)
+                          ? const Align(
+                              alignment: Alignment.centerLeft,
+                              child: HubBrand(brand: appName))
                           : PageHeader(
                               title: title,
                               subtitle: subtitle,
                               actions: actions,
                               route: currentRoute)),
+                  NowLineLinks(
+                      currentRoute: currentRoute,
+                      onNow: () => _goHome(context),
+                      onFind: openFind),
+                  const SizedBox(width: 16),
                   HubActions(currentRoute: currentRoute, onSelect: go),
-                  const _RiotStatus(compact: true),
                 ])
               : tabs.length > 1
                   ? HubSubTabs(
@@ -195,11 +203,12 @@ class AppShell extends StatelessWidget {
                         })))
             : null,
         bottomNavigationBar: nowLine
-            ? NowLineBar(
-                currentRoute: currentRoute,
-                onNow: () => _goHome(context),
-                onFind: () => go(
-                    const NavItem('/find', '找', Icons.search, NavGroup.shop)))
+            ? (bottom
+                ? NowLineBar(
+                    currentRoute: currentRoute,
+                    onNow: () => _goHome(context),
+                    onFind: openFind)
+                : null)
             : bottom && hubs
                 ? HubBottomNav(
                     currentRoute: currentRoute, onSelect: go, items: ordered)
